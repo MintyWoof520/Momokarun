@@ -6,7 +6,7 @@
 
     const ALBUMS = [
         {
-            id: 'our', name: '我们', effect: 'holo',
+            id: 'our', name: '坏结局', effect: 'holo',
             photos: [
                 {
                     src: 'https://gcore.jsdelivr.net/gh/MintyWoof520/Music@main/Photos/Sky/01a.jpg',
@@ -41,7 +41,7 @@
             ]
         },
         {
-            id: 'city', name: '城市漫游', effect: 'plain',
+            id: 'city', name: 'test', effect: 'plain',
             photos: [
                 { src: 'https://picsum.photos/seed/city01/900/1200', desc: '下过雨的街道，霓虹被拉得很长。' },
                 { src: 'https://picsum.photos/seed/city02/1000/750', desc: '地铁口卖花的老奶奶，今天生意不错。' }
