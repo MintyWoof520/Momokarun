@@ -1,5 +1,5 @@
 /* =========================================================
-   相册 JS - 移动端自适应版 (支持单图+holoSrc，上下渐变交替)
+   相册 JS - 移动端陀螺仪物理光栅版
    ========================================================= */
 (function () {
     'use strict';
@@ -53,7 +53,75 @@
         return next ? next.src : photo.src;
     }
 
-    // 3. 光栅引擎
+    /* =========================================================
+       3. 陀螺仪控制 (Mobile Device Orientation)
+       ========================================================= */
+    let isOrientationEnabled = false;
+    let tiltBeta = 0;  // 前后倾斜 (-90 到 90)
+    let tiltGamma = 0; // 左右倾斜 (-90 到 90)
+    let orientationRaf = null;
+
+    function handleOrientation(e) {
+        // 映射并限制范围，防止太灵敏
+        tiltBeta = clamp(e.beta || 0, -45, 45);
+        tiltGamma = clamp(e.gamma || 0, -45, 45);
+
+        if (orientationRaf) return;
+        orientationRaf = requestAnimationFrame(() => {
+            orientationRaf = null;
+
+            // 遍历页面上所有的光栅容器，实时应用倾斜
+            const holos = document.querySelectorAll('.holo-container');
+            holos.forEach(el => {
+                // 如果正在被手指拖拽，就不干涉它的状态
+                if (el.closest('.photo')?.classList.contains('dragging')) return;
+
+                // 归一化：将 -45~45 映射为 0~1
+                const py = (tiltBeta + 45) / 90;
+                const px = (tiltGamma + 45) / 90;
+
+                // 平滑曲线
+                const smoothPy = py * py * (3 - 2 * py);
+
+                // 控制交替透明度（上下交替）
+                el.style.setProperty('--img-alt-op', smoothPy.toFixed(3));
+
+                // 控制 3D 倾斜
+                el.style.setProperty('--rx', ((0.5 - py) * 28).toFixed(2) + 'deg');
+                el.style.setProperty('--ry', ((px - 0.5) * 28).toFixed(2) + 'deg');
+
+                // 控制光晕
+                el.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
+                el.style.setProperty('--my', (py * 100).toFixed(1) + '%');
+                el.style.setProperty('--ang', (px * 160 - 30).toFixed(1) + 'deg');
+            });
+        });
+    }
+
+    async function enableOrientation() {
+        if (isOrientationEnabled) return;
+
+        // iOS 13+ 需要请求权限
+        if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+            try {
+                const permission = await DeviceOrientationEvent.requestPermission();
+                if (permission === 'granted') {
+                    window.addEventListener('deviceorientation', handleOrientation);
+                    isOrientationEnabled = true;
+                }
+            } catch (err) {
+                console.warn('陀螺仪权限被拒绝或不可用', err);
+            }
+        } else {
+            // 安卓等设备直接监听
+            window.addEventListener('deviceorientation', handleOrientation);
+            isOrientationEnabled = true;
+        }
+    }
+
+    /* =========================================================
+       4. 光栅引擎
+       ========================================================= */
     function attachHolo(el, mainSrc, altSrc) {
         el.classList.add('holo-container');
         el.style.setProperty('--img-alt-op', '0');
@@ -82,11 +150,12 @@
 
         el.appendChild(fxBox);
 
+        // 鼠标端的 Hover 效果依旧保留
         let raf = null;
         let lastE = null;
 
         el.addEventListener('pointermove', (e) => {
-            if (e.pointerType !== 'mouse') return; // 触屏不跟随鼠标
+            if (e.pointerType !== 'mouse') return;
             if (el.closest('.photo')?.classList.contains('dragging')) return;
 
             lastE = e;
@@ -119,7 +188,6 @@
         el.style.setProperty('--rx', ((0.5 - py) * 28).toFixed(2) + 'deg');
         el.style.setProperty('--ry', ((px - 0.5) * 28).toFixed(2) + 'deg');
 
-        // 上下渐变交替
         const smoothPy = py * py * (3 - 2 * py);
         el.style.setProperty('--img-alt-op', smoothPy.toFixed(3));
     }
@@ -133,7 +201,7 @@
         el.style.setProperty('--img-alt-op', '0');
     }
 
-    // 4. 相册列表渲染
+    // 5. 相册列表渲染
     function renderAlbums() {
         albumsGrid.innerHTML = ALBUMS.map(a => {
             const holo = isHolo(a);
@@ -171,7 +239,7 @@
         });
     }
 
-    // 5. 拼贴布局 (修复移动端尺寸和倾斜角)
+    // 6. 拼贴布局 (适配移动端尺寸)
     function layoutCollage(album) {
         if (currentAlbum !== album) return;
 
@@ -191,8 +259,6 @@
         const rows = Math.ceil(n / cols);
         const cw = W / cols;
         const ch = H / rows;
-
-        // 判断是否为移动端
         const isMobile = window.innerWidth < 768;
 
         album.photos.forEach((photo, i) => {
@@ -202,7 +268,6 @@
             let w = rand(cw * 0.72, cw * 1.15);
             let h = rand(ch * 0.72, ch * 1.15);
 
-            // 移动端强制限制最大宽高，让照片显得小巧一些
             if (isMobile) {
                 w = rand(110, 170);
                 h = rand(140, 210);
@@ -225,7 +290,6 @@
             el.style.top = y + 'px';
             el.style.zIndex = ++zCounter;
 
-            // 移动端旋转角度减小，避免显得太乱
             const maxRot = isMobile ? 12 : 22;
             el.style.setProperty('--rot', rand(-maxRot, maxRot).toFixed(2) + 'deg');
 
@@ -246,7 +310,7 @@
         });
     }
 
-    // 6. 拖拽逻辑
+    // 7. 拖拽逻辑
     function attachDrag(el, photo, album) {
         let dragging = false;
         let moved = false;
@@ -309,7 +373,7 @@
         el.addEventListener('pointercancel', endDrag);
     }
 
-    // 7. 灯箱
+    // 8. 灯箱
     function openLightbox(photo, album) {
         lbContent.innerHTML = '';
         const holo = isHolo(album);
@@ -364,7 +428,7 @@
     lightbox.addEventListener('click', (e) => { if (e.target === lightbox) closeLightbox(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLightbox(); });
 
-    // 8. 视图切换
+    // 9. 视图切换
     function showAlbums() {
         currentAlbum = null;
         collageView.hidden = true;
@@ -376,6 +440,10 @@
         albumsView.hidden = true;
         collageView.hidden = false;
         collageTitle.textContent = album.name;
+
+        // 👇 点击进入相册时，尝试开启陀螺仪（符合 iOS 需要用户手势的要求）
+        enableOrientation();
+
         requestAnimationFrame(() => layoutCollage(album));
     }
 
