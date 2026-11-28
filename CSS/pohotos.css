@@ -48,7 +48,7 @@
     isolation: isolate;
     transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
     will-change: transform;
-    transition: transform .2s cubic-bezier(.2, .8, .2, 1), box-shadow .3s;
+    transition: transform .1s ease-out, box-shadow .3s;
 }
 
 .album-card:hover .album-cover {
@@ -163,7 +163,7 @@
             #00E1C9,
             #AD95EB);
     mix-blend-mode: screen;
-    opacity: .09;
+    opacity: .1;
     filter: blur(16px) saturate(1.15);
     transition: opacity .3s;
 }
@@ -251,7 +251,6 @@
 
 .photo {
     position: absolute;
-    /* 白边收窄：7px → 4px */
     padding: 4px;
     background: #fff;
     border-radius: 8px;
@@ -263,7 +262,8 @@
     user-select: none;
     -webkit-user-select: none;
     will-change: left, top, transform;
-    transition: box-shadow .2s ease, transform .2s cubic-bezier(.2, .8, .2, 1);
+    /* 关键：transform 过渡缩短到 .1s，让陀螺仪跟手但不至于完全没有平滑 */
+    transition: box-shadow .2s ease, transform .1s ease-out;
 }
 
 .photo:hover {
@@ -281,7 +281,6 @@
 
 .photo .holo-fx {
     position: absolute;
-    /* 与白边同步：7px → 4px */
     inset: 4px;
     border-radius: 4px;
 }
@@ -341,11 +340,10 @@
     border-radius: 6px;
     box-shadow: 0 30px 60px rgba(0, 0, 0, .5);
     transform: perspective(1200px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-    /* 关键：去掉 transition，避免陀螺仪/鼠标每帧写入时持续插值 → 闪烁 */
+    /* 关键：去掉 transition，避免每帧写入时持续插值 → 闪烁 */
     transition: none;
     will-change: transform;
     cursor: crosshair;
-    /* 让容器作为单一绘制单元，减少移动端 GPU tile 分割导致的割裂 */
     contain: paint;
     isolation: isolate;
 }
