@@ -48,7 +48,8 @@
     isolation: isolate;
     transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
     will-change: transform;
-    transition: transform .1s ease-out, box-shadow .3s;
+    /* 关键：transform 不做过渡，只让 JS 每帧直写，避免"追目标"抖动 */
+    transition: box-shadow .3s;
 }
 
 .album-card:hover .album-cover {
@@ -112,6 +113,8 @@
     background: #16130f;
 }
 
+/* 关键：holo-fx 自己是独立层（缓存纹理），内部内容都"拍平"在这个平面里，
+   3D 变换只作用于它的整体采样，不会因内部元素层被提升而闪烁 */
 .holo-fx {
     position: absolute;
     inset: 0;
@@ -121,6 +124,8 @@
     isolation: isolate;
 }
 
+/* 内部图片不再单独提层：去掉 translateZ / backface-visibility / will-change，
+   避免与父级 3D 变换互相干扰 */
 .holo-img-main,
 .holo-img-alt {
     position: absolute;
@@ -129,10 +134,6 @@
     height: 100%;
     object-fit: cover;
     pointer-events: none;
-    -webkit-transform: translateZ(0);
-    transform: translateZ(0);
-    -webkit-backface-visibility: hidden;
-    backface-visibility: hidden;
 }
 
 .holo-img-main {
@@ -142,7 +143,6 @@
 .holo-img-alt {
     z-index: 1;
     opacity: var(--img-alt-op, 0);
-    will-change: opacity;
 }
 
 .fx {
@@ -153,7 +153,7 @@
     z-index: 2;
 }
 
-/* 彩虹衍射 - 新配色 + 大幅降低透明度，柔和不抢戏 */
+/* 彩虹衍射 - 柔和配色 + 低透明度 */
 .fx-rainbow {
     background: conic-gradient(from var(--ang, 20deg) at var(--mx, 30%) var(--my, 20%),
             #AD95EB,
@@ -163,7 +163,7 @@
             #00E1C9,
             #AD95EB);
     mix-blend-mode: screen;
-    opacity: .1;
+    opacity: .09;
     filter: blur(16px) saturate(1.15);
     transition: opacity .3s;
 }
@@ -262,8 +262,8 @@
     user-select: none;
     -webkit-user-select: none;
     will-change: left, top, transform;
-    /* 关键：transform 过渡缩短到 .1s，让陀螺仪跟手但不至于完全没有平滑 */
-    transition: box-shadow .2s ease, transform .1s ease-out;
+    /* 关键：transform 不做过渡，只让 JS 每帧直写 */
+    transition: box-shadow .2s ease;
 }
 
 .photo:hover {
@@ -340,7 +340,6 @@
     border-radius: 6px;
     box-shadow: 0 30px 60px rgba(0, 0, 0, .5);
     transform: perspective(1200px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-    /* 关键：去掉 transition，避免每帧写入时持续插值 → 闪烁 */
     transition: none;
     will-change: transform;
     cursor: crosshair;
@@ -419,15 +418,12 @@
 
 /* ================= 移动端专项优化 ================= */
 @media (max-width: 768px) {
-
-    /* 灯箱关掉毛玻璃：移动端 backdrop-filter + 3D 变换是闪烁重灾区 */
     .lightbox {
         -webkit-backdrop-filter: none;
         backdrop-filter: none;
         background: rgba(24, 21, 18, .96);
     }
 
-    /* 1px 细条纹在 3D 变换下重采样会产生摩尔纹/割裂感，加大条纹宽度、降低对比 */
     .fx-lines {
         background: repeating-linear-gradient(var(--ang, 20deg),
                 rgba(255, 255, 255, .10) 0 2px,
