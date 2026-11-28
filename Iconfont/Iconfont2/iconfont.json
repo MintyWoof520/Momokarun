@@ -6,6 +6,13 @@
   "description": "",
   "glyphs": [
     {
+      "icon_id": "2408366",
+      "name": "班级相册",
+      "font_class": "banjixiangce",
+      "unicode": "e605",
+      "unicode_decimal": 58885
+    },
+    {
       "icon_id": "2237684",
       "name": "菜单",
       "font_class": "caidan",
