@@ -1,5 +1,5 @@
 /* =========================================================
-   相册 JS - 移动端终极防闪烁版
+   相册 JS - 移动端陀螺仪优化版（防闪烁、防卡顿）
    ========================================================= */
 (function () {
     'use strict';
@@ -51,7 +51,9 @@
         return next ? next.src : photo.src;
     }
 
-    /* 3. 陀螺仪控制 */
+    /* =========================================================
+       3. 陀螺仪控制 (Mobile Device Orientation)
+       ========================================================= */
     let isOrientationEnabled = false;
     let tiltBeta = 0;
     let tiltGamma = 0;
@@ -65,10 +67,9 @@
         orientationRaf = requestAnimationFrame(() => {
             orientationRaf = null;
 
-            const isLightboxOpen = lightbox.classList.contains('open');
+            // 🔥 性能优化：只获取当前可见区域的 Holo 容器，不再无脑查询全页面
             let targets = [];
-
-            if (isLightboxOpen) {
+            if (lightbox.classList.contains('open')) {
                 targets = lightbox.querySelectorAll('.holo-container');
             } else if (!collageView.hidden) {
                 targets = collageEl.querySelectorAll('.holo-container');
@@ -83,19 +84,9 @@
                 const px = (tiltGamma + 45) / 90;
                 const smoothPy = py * py * (3 - 2 * py);
 
-                // 控制交替透明度
                 el.style.setProperty('--img-alt-op', smoothPy.toFixed(3));
-
-                // 🔥 核心修复：只有在外面预览时，才做 3D 倾斜。灯箱里强制不做 3D，只变色
-                if (!isLightboxOpen) {
-                    el.style.setProperty('--rx', ((0.5 - py) * 28).toFixed(2) + 'deg');
-                    el.style.setProperty('--ry', ((px - 0.5) * 28).toFixed(2) + 'deg');
-                } else {
-                    el.style.setProperty('--rx', '0deg');
-                    el.style.setProperty('--ry', '0deg');
-                }
-
-                // 控制光晕
+                el.style.setProperty('--rx', ((0.5 - py) * 28).toFixed(2) + 'deg');
+                el.style.setProperty('--ry', ((px - 0.5) * 28).toFixed(2) + 'deg');
                 el.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
                 el.style.setProperty('--my', (py * 100).toFixed(1) + '%');
                 el.style.setProperty('--ang', (px * 160 - 30).toFixed(1) + 'deg');
@@ -113,14 +104,18 @@
                     window.addEventListener('deviceorientation', handleOrientation);
                     isOrientationEnabled = true;
                 }
-            } catch (err) { }
+            } catch (err) {
+                console.warn('陀螺仪权限被拒绝或不可用', err);
+            }
         } else {
             window.addEventListener('deviceorientation', handleOrientation);
             isOrientationEnabled = true;
         }
     }
 
-    /* 4. 光栅引擎 */
+    /* =========================================================
+       4. 光栅引擎
+       ========================================================= */
     function attachHolo(el, mainSrc, altSrc) {
         el.classList.add('holo-container');
         el.style.setProperty('--img-alt-op', '0');
@@ -183,11 +178,8 @@
         el.style.setProperty('--my', (py * 100).toFixed(1) + '%');
         el.style.setProperty('--ang', (px * 160 - 30).toFixed(1) + 'deg');
 
-        // 鼠标端保持 3D 倾斜（PC端性能足够）
-        if (!el.closest('.lb-content')) {
-            el.style.setProperty('--rx', ((0.5 - py) * 28).toFixed(2) + 'deg');
-            el.style.setProperty('--ry', ((px - 0.5) * 28).toFixed(2) + 'deg');
-        }
+        el.style.setProperty('--rx', ((0.5 - py) * 28).toFixed(2) + 'deg');
+        el.style.setProperty('--ry', ((px - 0.5) * 28).toFixed(2) + 'deg');
 
         const smoothPy = py * py * (3 - 2 * py);
         el.style.setProperty('--img-alt-op', smoothPy.toFixed(3));
