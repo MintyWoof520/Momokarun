@@ -439,42 +439,32 @@
       /* 减弱大图上的光晕渲染压力 */
   }
 
-  /* ========== 彻底解决灯箱光栅 3D 旋转时的闪烁 ========== */
+  /* ========== 灯箱光栅终极防闪烁方案 ========== */
 
-  /* 1. 容器本身：强制开启 3D 渲染上下文 */
+  /* 1. 取消毛玻璃，节省性能 */
+  .lightbox {
+      background: rgba(24, 21, 18, 0.95) !important;
+      -webkit-backdrop-filter: none !important;
+      backdrop-filter: none !important;
+  }
+
+  /* 2. 灯箱内的光栅容器：强制隔离混合模式，防止和底层冲突 */
   .lb-content .holo-container {
-      transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateZ(0) !important;
-      transform-style: preserve-3d;
-      backface-visibility: hidden;
-      -webkit-backface-visibility: hidden;
+      isolation: isolate;
+      transform: none !important;
+      /* 灯箱内大图不做 3D 旋转，只做淡入淡出 */
   }
 
-  /* 2. 内部图片包装层：独立成层，防止与特效层发生裁剪冲突 */
-  .lb-content .holo-fx {
-      transform: translateZ(0);
-      transform-style: preserve-3d;
-      border-radius: inherit;
-  }
-
-  /* 3. 所有直接子元素（图片和特效）：推入 GPU 渲染队列，并稍微垫高 Z 轴避免冲突 */
-  .lb-content .holo-img-main,
-  .lb-content .holo-img-alt,
-  .lb-content .fx {
-      transform: translateZ(0.1px);
-      backface-visibility: hidden;
-      -webkit-backface-visibility: hidden;
-      will-change: transform, opacity;
-  }
-
-  /* 4. 稍微减弱灯箱里的光栅细线和噪点，进一步减轻 GPU 压力 */
-  .lb-content .fx-lines {
-      opacity: 0.15 !important;
-  }
-
+  /* 3. 灯箱内关闭极耗性能的噪点和强光晕 */
   .lb-content .fx-grain {
-      opacity: 0.08 !important;
+      display: none !important;
   }
 
   .lb-content .fx-rainbow {
-      filter: blur(4px) saturate(1.1) !important;
+      opacity: 0.15 !important;
+      filter: blur(10px) !important;
+  }
+
+  .lb-content .fx-lines {
+      opacity: 0.15 !important;
   }
