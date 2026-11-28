@@ -10,13 +10,38 @@
             photos: [
                 {
                     src: 'https://gcore.jsdelivr.net/gh/MintyWoof520/Music@main/Photos/Sky/01a.jpg',
-                    desc: '清晨五点的海，风把云吹成了一条线。',
+                    desc: '这里你喜欢吗',
                     holoSrc: 'https://gcore.jsdelivr.net/gh/MintyWoof520/Music@main/Photos/Sky/01b.jpg'
+                },
+                {
+                    src: 'https://gcore.jsdelivr.net/gh/MintyWoof520/Music@main/Photos/Sky/02a.jpg',
+                    desc: '吹泡泡！',
+                    holoSrc: 'https://gcore.jsdelivr.net/gh/MintyWoof520/Music@main/Photos/Sky/02b.jpg'
+                },
+                {
+                    src: 'https://gcore.jsdelivr.net/gh/MintyWoof520/Music@main/Photos/Sky/03a.jpg',
+                    desc: '好看吗QWQ',
+                    holoSrc: 'https://gcore.jsdelivr.net/gh/MintyWoof520/Music@main/Photos/Sky/03b.jpg'
+                },
+                {
+                    src: 'https://gcore.jsdelivr.net/gh/MintyWoof520/Music@main/Photos/Sky/04a.jpg',
+                    desc: '谁的苦瓜小狗',
+                    holoSrc: 'https://gcore.jsdelivr.net/gh/MintyWoof520/Music@main/Photos/Sky/04b.jpg'
+                },
+                {
+                    src: 'https://gcore.jsdelivr.net/gh/MintyWoof520/Music@main/Photos/Sky/05a.jpg',
+                    desc: '摸摸头吧',
+                    holoSrc: 'https://gcore.jsdelivr.net/gh/MintyWoof520/Music@main/Photos/Sky/05b.jpg'
+                },
+                {
+                    src: 'https://gcore.jsdelivr.net/gh/MintyWoof520/Music@main/Photos/Sky/06a.jpg',
+                    desc: '噹噹噹噹！',
+                    holoSrc: 'https://gcore.jsdelivr.net/gh/MintyWoof520/Music@main/Photos/Sky/06b.jpg'
                 }
             ]
         },
         {
-            id: 'city', name: 'test', effect: 'plain',
+            id: 'city', name: '城市漫游', effect: 'plain',
             photos: [
                 { src: 'https://picsum.photos/seed/city01/900/1200', desc: '下过雨的街道，霓虹被拉得很长。' },
                 { src: 'https://picsum.photos/seed/city02/1000/750', desc: '地铁口卖花的老奶奶，今天生意不错。' }
@@ -52,29 +77,46 @@
     }
 
     /* =========================================================
-       3. 陀螺仪控制 (Mobile Device Orientation) — 防抖/防撕裂版
+       2. 图片原始比例缓存（照片墙按原图比例排布用）
+       ========================================================= */
+    const ratioCache = new Map();
+
+    function loadRatio(src) {
+        if (ratioCache.has(src)) return Promise.resolve(ratioCache.get(src));
+        return new Promise(resolve => {
+            const img = new Image();
+            img.onload = () => {
+                const r = img.naturalWidth / img.naturalHeight || 1;
+                ratioCache.set(src, r);
+                resolve(r);
+            };
+            img.onerror = () => {
+                ratioCache.set(src, 1);
+                resolve(1);
+            };
+            img.src = src;
+        });
+    }
+
+    /* =========================================================
+       3. 陀螺仪控制 (Mobile Device Orientation)
        ========================================================= */
     let isOrientationEnabled = false;
-    let tiltBeta = 0;      // 低通滤波后的 beta
-    let tiltGamma = 0;     // 低通滤波后的 gamma
+    let tiltBeta = 0;
+    let tiltGamma = 0;
     let orientationRaf = null;
-    let lastOrientTime = 0;
 
-    const ORIENT_INTERVAL = 1000 / 30; // 30fps 足够，降低重绘压力
-    const ORIENT_SMOOTH = 0.18;        // 低通滤波系数，越小越平滑
+    // 低通滤波系数：太小响应慢，太大会抖；0.28 兼顾灵敏度和平滑
+    const ORIENT_SMOOTH = 0.28;
 
     function handleOrientation(e) {
         const rawBeta = clamp(e.beta || 0, -45, 45);
         const rawGamma = clamp(e.gamma || 0, -45, 45);
 
-        // 低通滤波：把手机手抖造成的高频抖动抹平
         tiltBeta += (rawBeta - tiltBeta) * ORIENT_SMOOTH;
         tiltGamma += (rawGamma - tiltGamma) * ORIENT_SMOOTH;
 
-        const now = performance.now();
-        if (now - lastOrientTime < ORIENT_INTERVAL) return;
-        lastOrientTime = now;
-
+        // 仅用 rAF 节流（~60fps），不再额外降频，保证旋转手感跟手
         if (orientationRaf) return;
         orientationRaf = requestAnimationFrame(() => {
             orientationRaf = null;
@@ -99,9 +141,8 @@
         const py = (tiltBeta + 45) / 90;
         const px = (tiltGamma + 45) / 90;
 
-        // 灯箱里图片很大，3D 角度稍大就会出现移动端 GPU tile 接缝（割裂感），
-        // 所以灯箱内只保留很小的倾斜，主要靠光斑和 alt 图过渡表现光栅效果。
-        const maxTilt = inLightbox ? 6 : 14;
+        // 灯箱图片大，角度收小一些防 GPU tile 接缝；但 12 度仍能明显感到"随屏幕转"
+        const maxTilt = inLightbox ? 12 : 18;
 
         const rx = ((0.5 - py) * maxTilt).toFixed(2) + 'deg';
         const ry = ((px - 0.5) * maxTilt).toFixed(2) + 'deg';
@@ -109,9 +150,8 @@
         const my = (py * 100).toFixed(1) + '%';
         const ang = (px * 160 - 30).toFixed(1) + 'deg';
 
-        // smoothstep 后量化到 0.01，避免 alt 图透明度来回抖动产生闪烁
         const smoothPy = py * py * (3 - 2 * py);
-        const altOp = (Math.round(smoothPy * 100) / 100).toFixed(2);
+        const altOp = smoothPy.toFixed(3);
 
         targets.forEach(el => {
             if (el.closest('.photo')?.classList.contains('dragging')) return;
@@ -179,6 +219,8 @@
 
         el.addEventListener('pointermove', (e) => {
             if (e.pointerType !== 'mouse') return;
+            // 灯箱内交给"全屏跟随"处理，这里跳过
+            if (el.closest('.lb-content')) return;
             if (el.closest('.photo')?.classList.contains('dragging')) return;
 
             lastE = e;
@@ -191,6 +233,7 @@
 
         el.addEventListener('pointerleave', (e) => {
             if (e.pointerType !== 'mouse') return;
+            if (el.closest('.lb-content')) return;
             if (el.closest('.photo')?.classList.contains('dragging')) return;
             if (raf) { cancelAnimationFrame(raf); raf = null; }
             resetHolo(el);
@@ -204,8 +247,7 @@
         const px = clamp((e.clientX - r.left) / r.width, 0, 1);
         const py = clamp((e.clientY - r.top) / r.height, 0, 1);
 
-        // 灯箱里图片大，旋转幅度收小，避免移动端/大屏出现 tile 接缝
-        const maxTilt = el.closest('.lb-content') ? 8 : 28;
+        const maxTilt = 28;
 
         el.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
         el.style.setProperty('--my', (py * 100).toFixed(1) + '%');
@@ -260,6 +302,9 @@
                 cover.appendChild(img);
             }
         });
+
+        // 提前缓存比例，进入相册时就不用等太久
+        ALBUMS.forEach(a => a.photos.forEach(p => { loadRatio(p.src); }));
     }
 
     function layoutCollage(album) {
@@ -283,23 +328,41 @@
         const ch = H / rows;
         const isMobile = window.innerWidth < 768;
 
+        // 与 CSS .photo 的 padding 保持一致
+        const PAD = 4;
+
         album.photos.forEach((photo, i) => {
             const col = i % cols;
             const row = Math.floor(i / cols);
 
-            let w = rand(cw * 0.72, cw * 1.15);
-            let h = rand(ch * 0.72, ch * 1.15);
+            const ratio = ratioCache.get(photo.src) || 1;
 
-            if (isMobile) {
-                w = rand(110, 170);
-                h = rand(140, 210);
+            // 网格单元允许的最大内部尺寸（不含白边）
+            const maxIW = clamp(cw * (isMobile ? 0.92 : 1.05), 72, Math.min(W - PAD * 2, 360));
+            const maxIH = clamp(ch * (isMobile ? 0.92 : 1.05), 72, Math.min(H - PAD * 2, 460));
+
+            // 先随机宽度，再严格按原图比例算高度
+            let iw = rand(maxIW * 0.5, maxIW);
+            let ih = iw / ratio;
+
+            // 超出高度上限则按高度回推宽度
+            if (ih > maxIH) {
+                ih = maxIH;
+                iw = ih * ratio;
             }
+            // 保底尺寸
+            if (iw < 72) { iw = 72; ih = iw / ratio; }
+            if (ih < 72) { ih = 72; iw = ih * ratio; }
 
-            w = clamp(w, Math.min(96, W), Math.min(W, 340));
-            h = clamp(h, Math.min(96, H), Math.min(H, 420));
+            // 极端比例最后再夹一次
+            iw = clamp(iw, 56, Math.max(56, W - PAD * 2));
+            ih = clamp(ih, 56, Math.max(56, H - PAD * 2));
 
-            const cx = col * cw + cw / 2 + rand(-cw * 0.18, cw * 0.18);
-            const cy = row * ch + ch / 2 + rand(-ch * 0.18, ch * 0.18);
+            const w = iw + PAD * 2;
+            const h = ih + PAD * 2;
+
+            const cx = col * cw + cw / 2 + rand(-cw * 0.2, cw * 0.2);
+            const cy = row * ch + ch / 2 + rand(-ch * 0.2, ch * 0.2);
 
             const x = clamp(cx - w / 2, 0, Math.max(0, W - w));
             const y = clamp(cy - h / 2, 0, Math.max(0, H - h));
@@ -312,7 +375,8 @@
             el.style.top = y + 'px';
             el.style.zIndex = ++zCounter;
 
-            const maxRot = isMobile ? 12 : 22;
+            // 旋转幅度加大，散落感更强
+            const maxRot = isMobile ? 24 : 38;
             el.style.setProperty('--rot', rand(-maxRot, maxRot).toFixed(2) + 'deg');
 
             if (holo) {
@@ -393,6 +457,53 @@
         el.addEventListener('pointercancel', endDrag);
     }
 
+    /* =========================================================
+       5. 灯箱：PC 端全屏鼠标跟随
+       ========================================================= */
+    let lbHoloEl = null;      // 当前灯箱内的光栅容器
+    let lbMouseRaf = null;
+    let lbMouseE = null;
+
+    function onLightboxPointerMove(e) {
+        if (e.pointerType !== 'mouse') return;
+        if (!lbHoloEl) return;
+
+        lbMouseE = e;
+        if (lbMouseRaf) return;
+
+        lbMouseRaf = requestAnimationFrame(() => {
+            lbMouseRaf = null;
+            if (!lbHoloEl || !lbMouseE) return;
+
+            const ev = lbMouseE;
+            const maxTilt = 18;
+
+            // 全屏坐标 → 角度（鼠标不用贴在图片上也能转）
+            const gx = clamp(ev.clientX / window.innerWidth, 0, 1);
+            const gy = clamp(ev.clientY / window.innerHeight, 0, 1);
+
+            lbHoloEl.style.setProperty('--rx', ((0.5 - gy) * maxTilt).toFixed(2) + 'deg');
+            lbHoloEl.style.setProperty('--ry', ((gx - 0.5) * maxTilt).toFixed(2) + 'deg');
+
+            // 光斑仍按图片内坐标计算，防止鼠标远离图片时光斑跑出边界
+            const r = lbHoloEl.getBoundingClientRect();
+            if (!r.width || !r.height) return;
+
+            const px = clamp((ev.clientX - r.left) / r.width, 0, 1);
+            const py = clamp((ev.clientY - r.top) / r.height, 0, 1);
+
+            lbHoloEl.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
+            lbHoloEl.style.setProperty('--my', (py * 100).toFixed(1) + '%');
+            lbHoloEl.style.setProperty('--ang', (px * 160 - 30).toFixed(1) + 'deg');
+
+            const smoothPy = py * py * (3 - 2 * py);
+            lbHoloEl.style.setProperty('--img-alt-op', smoothPy.toFixed(3));
+        });
+    }
+
+    // 只绑定一次：灯箱全屏覆盖，鼠标在任意位置都能触发
+    lightbox.addEventListener('pointermove', onLightboxPointerMove);
+
     function openLightbox(photo, album) {
         lbContent.innerHTML = '';
         const holo = isHolo(album);
@@ -416,6 +527,9 @@
 
                 attachHolo(container, photo.src, altSrc);
                 lbContent.appendChild(container);
+
+                // 注册为全屏跟随的目标
+                lbHoloEl = container;
             };
             probe.src = photo.src;
 
@@ -441,6 +555,10 @@
         lightbox.setAttribute('aria-hidden', 'true');
         document.body.style.overflow = '';
         lbContent.innerHTML = '';
+
+        lbHoloEl = null;
+        lbMouseE = null;
+        if (lbMouseRaf) { cancelAnimationFrame(lbMouseRaf); lbMouseRaf = null; }
     }
 
     $('lb-close').addEventListener('click', closeLightbox);
@@ -453,12 +571,17 @@
         albumsView.hidden = false;
     }
 
-    function showCollage(album) {
+    async function showCollage(album) {
         currentAlbum = album;
         albumsView.hidden = true;
         collageView.hidden = false;
         collageTitle.textContent = album.name;
         enableOrientation();
+
+        // 先拿到所有原图比例，再排布，保证照片比例和原图一致
+        await Promise.all(album.photos.map(p => loadRatio(p.src)));
+        if (currentAlbum !== album || collageView.hidden) return;
+
         requestAnimationFrame(() => layoutCollage(album));
     }
 
