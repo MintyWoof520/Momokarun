@@ -46,7 +46,6 @@
     background: #16130f;
     box-shadow: 0 2px 10px rgba(0, 0, 0, .07);
     isolation: isolate;
-    /* 3D 倾斜由 JS 写入的 CSS 变量控制 */
     transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
     will-change: transform;
     transition: transform .2s cubic-bezier(.2, .8, .2, 1), box-shadow .3s;
@@ -119,7 +118,6 @@
     border-radius: inherit;
     overflow: hidden;
     transform: translateZ(0);
-    /* 关键：让 mix-blend-mode 在独立混合组里生效，避免和父层 3D 变换互相干扰 */
     isolation: isolate;
 }
 
@@ -131,7 +129,6 @@
     height: 100%;
     object-fit: cover;
     pointer-events: none;
-    /* 让两张图各自独立成合成层，避免 3D 变换下的接缝/摩尔纹 */
     -webkit-transform: translateZ(0);
     transform: translateZ(0);
     -webkit-backface-visibility: hidden;
@@ -154,46 +151,49 @@
     pointer-events: none;
     border-radius: inherit;
     z-index: 2;
-    /* 特效始终在图片上方 */
 }
 
-/* 彩虹衍射 - 透明度减半 */
+/* 彩虹衍射 - 新配色 + 大幅降低透明度，柔和不抢戏 */
 .fx-rainbow {
     background: conic-gradient(from var(--ang, 20deg) at var(--mx, 30%) var(--my, 20%),
-            #ff4d4d, #ffb84d, #ffee4d, #4dff88,
-            #4dd2ff, #7a4dff, #ff4dc4, #ff4d4d);
-    mix-blend-mode: color-dodge;
-    opacity: .20;
-    filter: blur(9px) saturate(1.6);
+            #AD95EB,
+            #8BA5FE,
+            #04C3FF,
+            #00D7E2,
+            #00E1C9,
+            #AD95EB);
+    mix-blend-mode: screen;
+    opacity: .09;
+    filter: blur(16px) saturate(1.15);
     transition: opacity .3s;
 }
 
-/* 光栅细条纹 - 略微减弱 */
+/* 光栅细条纹 */
 .fx-lines {
     background: repeating-linear-gradient(var(--ang, 20deg),
             rgba(255, 255, 255, .18) 0 1px,
             rgba(0, 0, 0, .10) 1px 3px,
             transparent 3px 6px);
     mix-blend-mode: overlay;
-    opacity: .25;
+    opacity: .22;
 }
 
-/* 跟随光标的高光 - 透明度减半 */
+/* 跟随光标的高光 */
 .fx-shine {
     background: radial-gradient(circle at var(--mx, 30%) var(--my, 20%),
             rgba(255, 255, 255, .90) 0%,
             rgba(255, 255, 255, .28) 18%,
             rgba(255, 255, 255, 0) 46%);
     mix-blend-mode: soft-light;
-    opacity: .45;
+    opacity: .38;
 }
 
-/* 颗粒噪点 - 透明度减半 */
+/* 颗粒噪点 */
 .fx-grain {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.62'/%3E%3C/svg%3E");
     background-size: 120px 120px;
     mix-blend-mode: overlay;
-    opacity: .12;
+    opacity: .10;
 }
 
 /* ================= 拼贴视图 ================= */
@@ -251,12 +251,12 @@
 
 .photo {
     position: absolute;
-    padding: 7px;
+    /* 白边收窄：7px → 4px */
+    padding: 4px;
     background: #fff;
     border-radius: 8px;
     isolation: isolate;
     box-shadow: 0 6px 16px rgba(31, 26, 20, .16), 0 1px 2px rgba(0, 0, 0, .08);
-    /* 应用随机旋转和 3D 倾斜 */
     transform: perspective(800px) rotate(var(--rot, 0deg)) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
     cursor: grab;
     touch-action: none;
@@ -281,7 +281,8 @@
 
 .photo .holo-fx {
     position: absolute;
-    inset: 7px;
+    /* 与白边同步：7px → 4px */
+    inset: 4px;
     border-radius: 4px;
 }
 
@@ -335,13 +336,12 @@
     box-shadow: 0 30px 60px rgba(0, 0, 0, .5);
 }
 
-/* 修复：给灯箱内的容器加上 3D 倾斜透视效果 */
 .lb-content .holo-container {
     margin: 0 auto;
     border-radius: 6px;
     box-shadow: 0 30px 60px rgba(0, 0, 0, .5);
     transform: perspective(1200px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-    /* 关键：去掉 transition，避免陀螺仪每帧写入时持续做插值动画 → 闪烁 */
+    /* 关键：去掉 transition，避免陀螺仪/鼠标每帧写入时持续插值 → 闪烁 */
     transition: none;
     will-change: transform;
     cursor: crosshair;
@@ -429,19 +429,18 @@
         background: rgba(24, 21, 18, .96);
     }
 
-    /* 1px 细条纹在 3D 变换下重采样会产生摩尔纹/割裂感，
-       移动端加大条纹宽度、降低对比，视觉上更稳 */
+    /* 1px 细条纹在 3D 变换下重采样会产生摩尔纹/割裂感，加大条纹宽度、降低对比 */
     .fx-lines {
         background: repeating-linear-gradient(var(--ang, 20deg),
                 rgba(255, 255, 255, .10) 0 2px,
                 rgba(0, 0, 0, .06) 2px 4px,
                 transparent 4px 9px);
-        opacity: .18;
+        opacity: .16;
     }
 
     .fx-rainbow {
-        filter: blur(12px) saturate(1.4);
-        opacity: .16;
+        filter: blur(18px) saturate(1.1);
+        opacity: .07;
     }
 }
 
