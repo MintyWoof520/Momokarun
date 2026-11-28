@@ -1,10 +1,9 @@
 /* =========================================================
-   相册 JS - 移动端陀螺仪物理光栅版
+   相册 JS - 移动端陀螺仪优化版（防闪烁、防卡顿）
    ========================================================= */
 (function () {
     'use strict';
 
-    // 1. 数据
     const ALBUMS = [
         {
             id: 'sea', name: '海边的夏天', effect: 'holo',
@@ -25,7 +24,6 @@
         }
     ];
 
-    // 2. 工具函数
     const $ = (id) => document.getElementById(id);
     const rand = (a, b) => a + Math.random() * (b - a);
     const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
@@ -57,12 +55,11 @@
        3. 陀螺仪控制 (Mobile Device Orientation)
        ========================================================= */
     let isOrientationEnabled = false;
-    let tiltBeta = 0;  // 前后倾斜 (-90 到 90)
-    let tiltGamma = 0; // 左右倾斜 (-90 到 90)
+    let tiltBeta = 0;
+    let tiltGamma = 0;
     let orientationRaf = null;
 
     function handleOrientation(e) {
-        // 映射并限制范围，防止太灵敏
         tiltBeta = clamp(e.beta || 0, -45, 45);
         tiltGamma = clamp(e.gamma || 0, -45, 45);
 
@@ -70,27 +67,26 @@
         orientationRaf = requestAnimationFrame(() => {
             orientationRaf = null;
 
-            // 遍历页面上所有的光栅容器，实时应用倾斜
-            const holos = document.querySelectorAll('.holo-container');
-            holos.forEach(el => {
-                // 如果正在被手指拖拽，就不干涉它的状态
+            // 🔥 性能优化：只获取当前可见区域的 Holo 容器，不再无脑查询全页面
+            let targets = [];
+            if (lightbox.classList.contains('open')) {
+                targets = lightbox.querySelectorAll('.holo-container');
+            } else if (!collageView.hidden) {
+                targets = collageEl.querySelectorAll('.holo-container');
+            } else {
+                targets = albumsGrid.querySelectorAll('.holo-container');
+            }
+
+            targets.forEach(el => {
                 if (el.closest('.photo')?.classList.contains('dragging')) return;
 
-                // 归一化：将 -45~45 映射为 0~1
                 const py = (tiltBeta + 45) / 90;
                 const px = (tiltGamma + 45) / 90;
-
-                // 平滑曲线
                 const smoothPy = py * py * (3 - 2 * py);
 
-                // 控制交替透明度（上下交替）
                 el.style.setProperty('--img-alt-op', smoothPy.toFixed(3));
-
-                // 控制 3D 倾斜
                 el.style.setProperty('--rx', ((0.5 - py) * 28).toFixed(2) + 'deg');
                 el.style.setProperty('--ry', ((px - 0.5) * 28).toFixed(2) + 'deg');
-
-                // 控制光晕
                 el.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
                 el.style.setProperty('--my', (py * 100).toFixed(1) + '%');
                 el.style.setProperty('--ang', (px * 160 - 30).toFixed(1) + 'deg');
@@ -101,7 +97,6 @@
     async function enableOrientation() {
         if (isOrientationEnabled) return;
 
-        // iOS 13+ 需要请求权限
         if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
             try {
                 const permission = await DeviceOrientationEvent.requestPermission();
@@ -113,7 +108,6 @@
                 console.warn('陀螺仪权限被拒绝或不可用', err);
             }
         } else {
-            // 安卓等设备直接监听
             window.addEventListener('deviceorientation', handleOrientation);
             isOrientationEnabled = true;
         }
@@ -150,7 +144,6 @@
 
         el.appendChild(fxBox);
 
-        // 鼠标端的 Hover 效果依旧保留
         let raf = null;
         let lastE = null;
 
@@ -201,7 +194,6 @@
         el.style.setProperty('--img-alt-op', '0');
     }
 
-    // 5. 相册列表渲染
     function renderAlbums() {
         albumsGrid.innerHTML = ALBUMS.map(a => {
             const holo = isHolo(a);
@@ -221,9 +213,7 @@
             if (!album) return;
 
             if (isHolo(album)) {
-                const main = album.photos[0].src;
-                const alt = getAltPhoto(album.photos[0], album);
-                attachHolo(cover, main, alt);
+                attachHolo(cover, album.photos[0].src, getAltPhoto(album.photos[0], album));
             } else {
                 const img = document.createElement('img');
                 img.src = album.photos[0].src;
@@ -239,7 +229,6 @@
         });
     }
 
-    // 6. 拼贴布局 (适配移动端尺寸)
     function layoutCollage(album) {
         if (currentAlbum !== album) return;
 
@@ -294,8 +283,7 @@
             el.style.setProperty('--rot', rand(-maxRot, maxRot).toFixed(2) + 'deg');
 
             if (holo) {
-                const altSrc = getAltPhoto(photo, album);
-                attachHolo(el, photo.src, altSrc);
+                attachHolo(el, photo.src, getAltPhoto(photo, album));
             } else {
                 const img = document.createElement('img');
                 img.src = photo.src;
@@ -310,7 +298,6 @@
         });
     }
 
-    // 7. 拖拽逻辑
     function attachDrag(el, photo, album) {
         let dragging = false;
         let moved = false;
@@ -373,7 +360,6 @@
         el.addEventListener('pointercancel', endDrag);
     }
 
-    // 8. 灯箱
     function openLightbox(photo, album) {
         lbContent.innerHTML = '';
         const holo = isHolo(album);
@@ -428,7 +414,6 @@
     lightbox.addEventListener('click', (e) => { if (e.target === lightbox) closeLightbox(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLightbox(); });
 
-    // 9. 视图切换
     function showAlbums() {
         currentAlbum = null;
         collageView.hidden = true;
@@ -440,14 +425,10 @@
         albumsView.hidden = true;
         collageView.hidden = false;
         collageTitle.textContent = album.name;
-
-        // 👇 点击进入相册时，尝试开启陀螺仪（符合 iOS 需要用户手势的要求）
         enableOrientation();
-
         requestAnimationFrame(() => layoutCollage(album));
     }
 
-    // 绑定事件
     albumsGrid.addEventListener('click', (e) => {
         const card = e.target.closest('.album-card');
         if (!card) return;
@@ -469,7 +450,6 @@
         }, 180);
     });
 
-    // 启动
     renderAlbums();
     showAlbums();
 })();
