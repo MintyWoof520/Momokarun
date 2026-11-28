@@ -20,7 +20,7 @@
                 },
                 {
                     src: 'https://gcore.jsdelivr.net/gh/MintyWoof520/Music@main/Photos/Sky/03a.jpg',
-                    desc: 'QWQ不要生气呀',
+                    desc: '不要生气呀QWQ',
                     holoSrc: 'https://gcore.jsdelivr.net/gh/MintyWoof520/Music@main/Photos/Sky/03b.jpg'
                 },
                 {
@@ -103,6 +103,7 @@
        - 首次事件校准中心姿势
        - 角度 60fps 写 transform（GPU，不重绘）
        - 混合图层（alt op、光斑、角度渐变）降到 15fps 写
+       - 灵敏度：倾斜 ~40° 到满，配合 maxTilt 让倾斜感更明显
        ========================================================= */
     let isOrientationEnabled = false;
     let baseBeta = null;
@@ -116,6 +117,7 @@
     const SMOOTH = 0.2;
     const ALT_SMOOTH = 0.3;
     const DETAIL_INTERVAL = 1000 / 15;   // 混合图层 15fps
+    const TILT_RANGE = 40;               // 倾斜手机 40° 到满（原 45°，调小更灵敏）
     let lastDetailUpdate = 0;
 
     function handleOrientation(e) {
@@ -127,8 +129,8 @@
             baseGamma = rawGamma;
         }
 
-        const dBeta = clamp(rawBeta - baseBeta, -45, 45);
-        const dGamma = clamp(rawGamma - baseGamma, -45, 45);
+        const dBeta = clamp(rawBeta - baseBeta, -TILT_RANGE, TILT_RANGE);
+        const dGamma = clamp(rawGamma - baseGamma, -TILT_RANGE, TILT_RANGE);
 
         tiltBeta += (dBeta - tiltBeta) * SMOOTH;
         tiltGamma += (dGamma - tiltGamma) * SMOOTH;
@@ -154,10 +156,11 @@
         }
         if (!targets.length) return;
 
-        const py = clamp(tiltBeta / 45, -1, 1);
-        const px = clamp(tiltGamma / 45, -1, 1);
+        const py = clamp(tiltBeta / TILT_RANGE, -1, 1);
+        const px = clamp(tiltGamma / TILT_RANGE, -1, 1);
 
-        const maxTilt = inLightbox ? 15 : 25;
+        // 倾斜角度调大：拼贴 36°（原 25），灯箱 22°（原 15，保守一点防 GPU 接缝）
+        const maxTilt = inLightbox ? 22 : 36;
         const rx = (-py * maxTilt).toFixed(2) + 'deg';
         const ry = (px * maxTilt).toFixed(2) + 'deg';
 
