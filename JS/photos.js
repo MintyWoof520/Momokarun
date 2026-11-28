@@ -1,5 +1,5 @@
 /* =========================================================
-   相册 JS - 纯净版 (支持单图+holoSrc，上下渐变交替)
+   相册 JS - 移动端自适应版 (支持单图+holoSrc，上下渐变交替)
    ========================================================= */
 (function () {
     'use strict';
@@ -42,12 +42,10 @@
     let zCounter = 10;
     let relayoutTimer = null;
 
-    // 只要有图，且设定了 effect: 'holo' 就允许光栅
     function isHolo(album) {
         return album.effect === 'holo' && album.photos && album.photos.length >= 1;
     }
 
-    // 获取光栅交替的另一张图
     function getAltPhoto(photo, album) {
         if (photo.holoSrc) return photo.holoSrc;
         const idx = album.photos.indexOf(photo);
@@ -88,7 +86,9 @@
         let lastE = null;
 
         el.addEventListener('pointermove', (e) => {
+            if (e.pointerType !== 'mouse') return; // 触屏不跟随鼠标
             if (el.closest('.photo')?.classList.contains('dragging')) return;
+
             lastE = e;
             if (raf) return;
             raf = requestAnimationFrame(() => {
@@ -97,7 +97,8 @@
             });
         });
 
-        el.addEventListener('pointerleave', () => {
+        el.addEventListener('pointerleave', (e) => {
+            if (e.pointerType !== 'mouse') return;
             if (el.closest('.photo')?.classList.contains('dragging')) return;
             if (raf) { cancelAnimationFrame(raf); raf = null; }
             resetHolo(el);
@@ -111,7 +112,6 @@
         const px = clamp((e.clientX - r.left) / r.width, 0, 1);
         const py = clamp((e.clientY - r.top) / r.height, 0, 1);
 
-        // 光晕和倾斜依然保留基于 px, py 的计算
         el.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
         el.style.setProperty('--my', (py * 100).toFixed(1) + '%');
         el.style.setProperty('--ang', (px * 160 - 30).toFixed(1) + 'deg');
@@ -119,7 +119,7 @@
         el.style.setProperty('--rx', ((0.5 - py) * 28).toFixed(2) + 'deg');
         el.style.setProperty('--ry', ((px - 0.5) * 28).toFixed(2) + 'deg');
 
-        // 🔥 核心修改：把原本基于 px 的渐变，改为基于 py 的上下渐变
+        // 上下渐变交替
         const smoothPy = py * py * (3 - 2 * py);
         el.style.setProperty('--img-alt-op', smoothPy.toFixed(3));
     }
@@ -171,7 +171,7 @@
         });
     }
 
-    // 5. 拼贴布局
+    // 5. 拼贴布局 (修复移动端尺寸和倾斜角)
     function layoutCollage(album) {
         if (currentAlbum !== album) return;
 
@@ -192,12 +192,22 @@
         const cw = W / cols;
         const ch = H / rows;
 
+        // 判断是否为移动端
+        const isMobile = window.innerWidth < 768;
+
         album.photos.forEach((photo, i) => {
             const col = i % cols;
             const row = Math.floor(i / cols);
 
             let w = rand(cw * 0.72, cw * 1.15);
             let h = rand(ch * 0.72, ch * 1.15);
+
+            // 移动端强制限制最大宽高，让照片显得小巧一些
+            if (isMobile) {
+                w = rand(110, 170);
+                h = rand(140, 210);
+            }
+
             w = clamp(w, Math.min(96, W), Math.min(W, 340));
             h = clamp(h, Math.min(96, H), Math.min(H, 420));
 
@@ -214,7 +224,10 @@
             el.style.left = x + 'px';
             el.style.top = y + 'px';
             el.style.zIndex = ++zCounter;
-            el.style.setProperty('--rot', rand(-22, 22).toFixed(2) + 'deg');
+
+            // 移动端旋转角度减小，避免显得太乱
+            const maxRot = isMobile ? 12 : 22;
+            el.style.setProperty('--rot', rand(-maxRot, maxRot).toFixed(2) + 'deg');
 
             if (holo) {
                 const altSrc = getAltPhoto(photo, album);
@@ -311,7 +324,7 @@
             probe.onload = () => {
                 const ratio = probe.naturalWidth / probe.naturalHeight || 1.5;
                 const maxW = Math.min(window.innerWidth * 0.9, 880);
-                const maxH = window.innerHeight * 0.66;
+                const maxH = window.innerHeight * 0.6;
                 let w = maxW, h = w / ratio;
                 if (h > maxH) { h = maxH; w = h * ratio; }
 

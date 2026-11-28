@@ -1,40 +1,51 @@
 .page {
     margin: 30px;
 }
+
 /* 1. 滚动条整体部分 */
 ::-webkit-scrollbar {
-    width: 8px; /* 纵向滚动条的宽度 */
-    height: 8px; /* 横向滚动条的高度 */
+    width: 8px;
+    /* 纵向滚动条的宽度 */
+    height: 8px;
+    /* 横向滚动条的高度 */
 }
 
 /* 2. 滚动条轨道（背景） */
 ::-webkit-scrollbar-track {
-    background: transparent; /* 透明背景，让它融入你的深色背景 */
+    background: transparent;
+    /* 透明背景，让它融入你的深色背景 */
     /* 如果背景太花，可以使用半透明黑色：background: rgba(0, 0, 0, 0.2); */
     border-radius: 4px;
 }
 
 /* 3. 滚动条滑块（那个可以拖动的部分） */
 ::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.2); /* 默认状态下：半透明白色，低调且不抢眼 */
-    border-radius: 4px; /* 圆角，看起来更柔和 */
-    border: 2px solid transparent; /* 增加内边距感，让滑块看起来更细 */
+    background: rgba(255, 255, 255, 0.2);
+    /* 默认状态下：半透明白色，低调且不抢眼 */
+    border-radius: 4px;
+    /* 圆角，看起来更柔和 */
+    border: 2px solid transparent;
+    /* 增加内边距感，让滑块看起来更细 */
     background-clip: padding-box;
 }
 
 /* 4. 鼠标悬停在滑块上时 */
 ::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.4); /* 悬停时变亮一点 */
+    background: rgba(255, 255, 255, 0.4);
+    /* 悬停时变亮一点 */
     border-radius: 4px;
 }
 
 /* 5. 滚动条两端的按钮（图中上下的小箭头） */
 ::-webkit-scrollbar-button {
-    display: none; /* 直接隐藏掉，现代 UI 不需要这个，非常破坏美感 */
+    display: none;
+    /* 直接隐藏掉，现代 UI 不需要这个，非常破坏美感 */
 }
+
 .hututu {
     width: 160px;
 }
+
 .manhua {
     width: 200px;
 }
@@ -78,6 +89,7 @@ p {
     font-size: 1.1rem;
     color: rgb(255, 230, 230);
 }
+
 .caidan {
     display: flex;
     gap: 30px;
@@ -113,6 +125,7 @@ p {
     color: rgb(255, 124, 124);
     font-style: italic;
 }
+
 .bga3 {
     font-family: "speak2";
     font-size: 1.1rem;
@@ -122,48 +135,56 @@ p {
 
 .syall {
     background-image: linear-gradient(to bottom,
-    #87cfba,
-    #c1f1e386,
-    #c1f1e300
-    );
+            #87cfba,
+            #c1f1e386,
+            #c1f1e300);
 }
+
 .wzall {
     background-image: linear-gradient(to bottom,
-    #482e58,
-    #482e58,
-    #47282300
-    );
+            #482e58,
+            #482e58,
+            #47282300);
     position: relative;
 }
+
+.photosall {
+    margin: 0;
+    background: #8ca79c;
+}
+
 .xsall {
     background-image: linear-gradient(to bottom,
-        #212652,
-        #34639975,
-        #ffffff00
-    );
+            #212652,
+            #34639975,
+            #ffffff00);
     padding: 5rem 2rem 7rem;
 }
+
 .cmall {
     background-image: linear-gradient(to bottom,
-    #1f5e40,
-    #00000077,
-    #00000056
-    ), url(https://music01-3bxv3bn.maozi.io/wallpaper/13.jpg);
+            #1f5e40,
+            #00000077,
+            #00000056), url(https://music01-3bxv3bn.maozi.io/wallpaper/13.jpg);
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
 }
+
 @media (max-width: 640px) {
     .momo {
         display: block;
         font-size: 1.2rem;
     }
+
     .baihea0 {
         margin-top: 30px;
     }
+
     .jingyu {
         margin-top: auto;
     }
+
     .momokarun {
         margin-top: 20px;
     }

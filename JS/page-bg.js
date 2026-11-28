@@ -43,6 +43,14 @@ const pageEffectsConfig = {
         wave: true,
         waveColor: '#482e58'
     },
+    'page-photos': {
+        bg: {
+            pc: [],
+            mobile:[]
+        },
+        wave: true,
+        waveColor:'#8ca79c'
+    },
     'page-xiaoshuo': {
         bg: {
             pc: [
