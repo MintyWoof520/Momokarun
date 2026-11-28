@@ -77,7 +77,7 @@
     }
 
     /* =========================================================
-       2. 图片原始比例缓存（照片墙按原图比例排布用）
+       图片原始比例缓存（照片墙按原图比例排布用）
        ========================================================= */
     const ratioCache = new Map();
 
@@ -99,24 +99,42 @@
     }
 
     /* =========================================================
-       3. 陀螺仪控制 (Mobile Device Orientation)
+       陀螺仪控制
+       - 基准校准：第一次收到事件时，以当前持握姿势为"中心"
+       - 低通滤波：角度平滑
+       - alt 图缓动 + 阈值：防止中间值高频抖动造成频闪
+       - 角度每帧写入、光斑与 alt 图低频写入：分离重绘开销
        ========================================================= */
     let isOrientationEnabled = false;
+    let baseBeta = null;
+    let baseGamma = null;
     let tiltBeta = 0;
     let tiltGamma = 0;
+    let altOpState = 0;
+    let lastAltOp = -1;
     let orientationRaf = null;
 
-    // 低通滤波系数：太小响应慢，太大会抖；0.28 兼顾灵敏度和平滑
-    const ORIENT_SMOOTH = 0.28;
+    const SMOOTH = 0.2;       // 角度低通系数
+    const ALT_SMOOTH = 0.15;  // alt 图缓动系数
+    const ALT_STEP = 0.01;    // alt 图变化阈值，小于它不写 DOM
 
     function handleOrientation(e) {
-        const rawBeta = clamp(e.beta || 0, -45, 45);
-        const rawGamma = clamp(e.gamma || 0, -45, 45);
+        const rawBeta = e.beta == null ? 0 : e.beta;
+        const rawGamma = e.gamma == null ? 0 : e.gamma;
 
-        tiltBeta += (rawBeta - tiltBeta) * ORIENT_SMOOTH;
-        tiltGamma += (rawGamma - tiltGamma) * ORIENT_SMOOTH;
+        // 第一次事件时校准：以当前姿势为中心
+        if (baseBeta === null) {
+            baseBeta = rawBeta;
+            baseGamma = rawGamma;
+        }
 
-        // 仅用 rAF 节流（~60fps），不再额外降频，保证旋转手感跟手
+        // 相对基准的偏移，限制在 ±45°
+        const dBeta = clamp(rawBeta - baseBeta, -45, 45);
+        const dGamma = clamp(rawGamma - baseGamma, -45, 45);
+
+        tiltBeta += (dBeta - tiltBeta) * SMOOTH;
+        tiltGamma += (dGamma - tiltGamma) * SMOOTH;
+
         if (orientationRaf) return;
         orientationRaf = requestAnimationFrame(() => {
             orientationRaf = null;
@@ -138,29 +156,40 @@
         }
         if (!targets.length) return;
 
-        const py = (tiltBeta + 45) / 90;
-        const px = (tiltGamma + 45) / 90;
+        // 归一化：-1 ~ 1
+        const py = clamp(tiltBeta / 45, -1, 1);
+        const px = clamp(tiltGamma / 45, -1, 1);
 
-        // 灯箱图片大，角度收小一些防 GPU tile 接缝；但 12 度仍能明显感到"随屏幕转"
-        const maxTilt = inLightbox ? 12 : 18;
+        // 角度放大：拼贴 25°，灯箱 15°
+        const maxTilt = inLightbox ? 15 : 25;
+        const rx = (-py * maxTilt).toFixed(2) + 'deg';
+        const ry = (px * maxTilt).toFixed(2) + 'deg';
 
-        const rx = ((0.5 - py) * maxTilt).toFixed(2) + 'deg';
-        const ry = ((px - 0.5) * maxTilt).toFixed(2) + 'deg';
-        const mx = (px * 100).toFixed(1) + '%';
-        const my = (py * 100).toFixed(1) + '%';
-        const ang = (px * 160 - 30).toFixed(1) + 'deg';
-
-        const smoothPy = py * py * (3 - 2 * py);
-        const altOp = smoothPy.toFixed(3);
-
+        // ① 角度每帧更新（3D transform 由 GPU 处理，跟手且不闪）
         targets.forEach(el => {
             if (el.closest('.photo')?.classList.contains('dragging')) return;
             el.style.setProperty('--rx', rx);
             el.style.setProperty('--ry', ry);
+        });
+
+        // ② alt 图 + 光斑：缓动 + 阈值，低频写入，减少重绘与频闪
+        const targetAlt = clamp((py + 1) / 2, 0, 1);
+        altOpState += (targetAlt - altOpState) * ALT_SMOOTH;
+        const rounded = Math.round(altOpState * 100) / 100;
+
+        if (Math.abs(rounded - lastAltOp) < ALT_STEP) return;
+        lastAltOp = rounded;
+
+        const mx = ((px + 1) / 2 * 100).toFixed(1) + '%';
+        const my = ((py + 1) / 2 * 100).toFixed(1) + '%';
+        const ang = (px * 80 + 50).toFixed(1) + 'deg';
+
+        targets.forEach(el => {
+            if (el.closest('.photo')?.classList.contains('dragging')) return;
             el.style.setProperty('--mx', mx);
             el.style.setProperty('--my', my);
             el.style.setProperty('--ang', ang);
-            el.style.setProperty('--img-alt-op', altOp);
+            el.style.setProperty('--img-alt-op', rounded.toFixed(2));
         });
     }
 
@@ -173,18 +202,31 @@
                 if (permission === 'granted') {
                     window.addEventListener('deviceorientation', handleOrientation);
                     isOrientationEnabled = true;
+                    console.log('[陀螺仪] 已启用');
+                } else {
+                    console.warn('[陀螺仪] 权限被拒绝，请到浏览器设置中允许"运动与方向"权限');
                 }
             } catch (err) {
-                console.warn('陀螺仪权限被拒绝或不可用', err);
+                console.warn('[陀螺仪] 请求权限失败', err);
             }
         } else {
             window.addEventListener('deviceorientation', handleOrientation);
             isOrientationEnabled = true;
+            console.log('[陀螺仪] 已启用（无权限请求）');
         }
     }
 
+    function resetOrientationState() {
+        baseBeta = null;
+        baseGamma = null;
+        tiltBeta = 0;
+        tiltGamma = 0;
+        altOpState = 0;
+        lastAltOp = -1;
+    }
+
     /* =========================================================
-       4. 光栅引擎
+       光栅引擎
        ========================================================= */
     function attachHolo(el, mainSrc, altSrc) {
         el.classList.add('holo-container');
@@ -219,7 +261,6 @@
 
         el.addEventListener('pointermove', (e) => {
             if (e.pointerType !== 'mouse') return;
-            // 灯箱内交给"全屏跟随"处理，这里跳过
             if (el.closest('.lb-content')) return;
             if (el.closest('.photo')?.classList.contains('dragging')) return;
 
@@ -303,7 +344,6 @@
             }
         });
 
-        // 提前缓存比例，进入相册时就不用等太久
         ALBUMS.forEach(a => a.photos.forEach(p => { loadRatio(p.src); }));
     }
 
@@ -328,7 +368,6 @@
         const ch = H / rows;
         const isMobile = window.innerWidth < 768;
 
-        // 与 CSS .photo 的 padding 保持一致
         const PAD = 4;
 
         album.photos.forEach((photo, i) => {
@@ -337,24 +376,19 @@
 
             const ratio = ratioCache.get(photo.src) || 1;
 
-            // 网格单元允许的最大内部尺寸（不含白边）
             const maxIW = clamp(cw * (isMobile ? 0.92 : 1.05), 72, Math.min(W - PAD * 2, 360));
             const maxIH = clamp(ch * (isMobile ? 0.92 : 1.05), 72, Math.min(H - PAD * 2, 460));
 
-            // 先随机宽度，再严格按原图比例算高度
             let iw = rand(maxIW * 0.5, maxIW);
             let ih = iw / ratio;
 
-            // 超出高度上限则按高度回推宽度
             if (ih > maxIH) {
                 ih = maxIH;
                 iw = ih * ratio;
             }
-            // 保底尺寸
             if (iw < 72) { iw = 72; ih = iw / ratio; }
             if (ih < 72) { ih = 72; iw = ih * ratio; }
 
-            // 极端比例最后再夹一次
             iw = clamp(iw, 56, Math.max(56, W - PAD * 2));
             ih = clamp(ih, 56, Math.max(56, H - PAD * 2));
 
@@ -375,7 +409,6 @@
             el.style.top = y + 'px';
             el.style.zIndex = ++zCounter;
 
-            // 旋转幅度加大，散落感更强
             const maxRot = isMobile ? 24 : 38;
             el.style.setProperty('--rot', rand(-maxRot, maxRot).toFixed(2) + 'deg');
 
@@ -458,9 +491,9 @@
     }
 
     /* =========================================================
-       5. 灯箱：PC 端全屏鼠标跟随
+       灯箱：PC 端全屏鼠标跟随
        ========================================================= */
-    let lbHoloEl = null;      // 当前灯箱内的光栅容器
+    let lbHoloEl = null;
     let lbMouseRaf = null;
     let lbMouseE = null;
 
@@ -478,14 +511,12 @@
             const ev = lbMouseE;
             const maxTilt = 18;
 
-            // 全屏坐标 → 角度（鼠标不用贴在图片上也能转）
             const gx = clamp(ev.clientX / window.innerWidth, 0, 1);
             const gy = clamp(ev.clientY / window.innerHeight, 0, 1);
 
             lbHoloEl.style.setProperty('--rx', ((0.5 - gy) * maxTilt).toFixed(2) + 'deg');
             lbHoloEl.style.setProperty('--ry', ((gx - 0.5) * maxTilt).toFixed(2) + 'deg');
 
-            // 光斑仍按图片内坐标计算，防止鼠标远离图片时光斑跑出边界
             const r = lbHoloEl.getBoundingClientRect();
             if (!r.width || !r.height) return;
 
@@ -501,7 +532,6 @@
         });
     }
 
-    // 只绑定一次：灯箱全屏覆盖，鼠标在任意位置都能触发
     lightbox.addEventListener('pointermove', onLightboxPointerMove);
 
     function openLightbox(photo, album) {
@@ -528,7 +558,6 @@
                 attachHolo(container, photo.src, altSrc);
                 lbContent.appendChild(container);
 
-                // 注册为全屏跟随的目标
                 lbHoloEl = container;
             };
             probe.src = photo.src;
@@ -576,21 +605,30 @@
         albumsView.hidden = true;
         collageView.hidden = false;
         collageTitle.textContent = album.name;
-        enableOrientation();
 
-        // 先拿到所有原图比例，再排布，保证照片比例和原图一致
+        // 每次进入相册重新校准，以用户当前姿势为"中心"
+        resetOrientationState();
+
         await Promise.all(album.photos.map(p => loadRatio(p.src)));
         if (currentAlbum !== album || collageView.hidden) return;
 
         requestAnimationFrame(() => layoutCollage(album));
     }
 
+    albumsGrid.addEventListener('pointerdown', () => {
+        // 用户首次触摸相册列表时尝试启用陀螺仪（iOS 需要用户手势）
+        enableOrientation();
+    }, { once: true });
+
     albumsGrid.addEventListener('click', (e) => {
         const card = e.target.closest('.album-card');
         if (!card) return;
         const albumId = card.dataset.id;
         const album = ALBUMS.find(a => a.id === albumId);
-        if (album) showCollage(album);
+        if (album) {
+            enableOrientation();
+            showCollage(album);
+        }
     });
 
     $('photos-back').addEventListener('click', (e) => {
