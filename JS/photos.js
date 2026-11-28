@@ -20,7 +20,7 @@
                 },
                 {
                     src: 'https://gcore.jsdelivr.net/gh/MintyWoof520/Music@main/Photos/Sky/03a.jpg',
-                    desc: '好看吗QWQ',
+                    desc: 'QWQ不要生气呀',
                     holoSrc: 'https://gcore.jsdelivr.net/gh/MintyWoof520/Music@main/Photos/Sky/03b.jpg'
                 },
                 {
@@ -77,7 +77,7 @@
     }
 
     /* =========================================================
-       图片原始比例缓存（照片墙按原图比例排布用）
+       图片原始比例缓存
        ========================================================= */
     const ratioCache = new Map();
 
@@ -100,10 +100,9 @@
 
     /* =========================================================
        陀螺仪控制
-       - 基准校准：第一次收到事件时，以当前持握姿势为"中心"
-       - 低通滤波：角度平滑
-       - alt 图缓动 + 阈值：防止中间值高频抖动造成频闪
-       - 角度每帧写入、光斑与 alt 图低频写入：分离重绘开销
+       - 首次事件校准中心姿势
+       - 角度 60fps 写 transform（GPU，不重绘）
+       - 混合图层（alt op、光斑、角度渐变）降到 15fps 写
        ========================================================= */
     let isOrientationEnabled = false;
     let baseBeta = null;
@@ -114,21 +113,20 @@
     let lastAltOp = -1;
     let orientationRaf = null;
 
-    const SMOOTH = 0.2;       // 角度低通系数
-    const ALT_SMOOTH = 0.15;  // alt 图缓动系数
-    const ALT_STEP = 0.01;    // alt 图变化阈值，小于它不写 DOM
+    const SMOOTH = 0.2;
+    const ALT_SMOOTH = 0.3;
+    const DETAIL_INTERVAL = 1000 / 15;   // 混合图层 15fps
+    let lastDetailUpdate = 0;
 
     function handleOrientation(e) {
         const rawBeta = e.beta == null ? 0 : e.beta;
         const rawGamma = e.gamma == null ? 0 : e.gamma;
 
-        // 第一次事件时校准：以当前姿势为中心
         if (baseBeta === null) {
             baseBeta = rawBeta;
             baseGamma = rawGamma;
         }
 
-        // 相对基准的偏移，限制在 ±45°
         const dBeta = clamp(rawBeta - baseBeta, -45, 45);
         const dGamma = clamp(rawGamma - baseGamma, -45, 45);
 
@@ -156,28 +154,31 @@
         }
         if (!targets.length) return;
 
-        // 归一化：-1 ~ 1
         const py = clamp(tiltBeta / 45, -1, 1);
         const px = clamp(tiltGamma / 45, -1, 1);
 
-        // 角度放大：拼贴 25°，灯箱 15°
         const maxTilt = inLightbox ? 15 : 25;
         const rx = (-py * maxTilt).toFixed(2) + 'deg';
         const ry = (px * maxTilt).toFixed(2) + 'deg';
 
-        // ① 角度每帧更新（3D transform 由 GPU 处理，跟手且不闪）
+        // ① 角度每帧写（只动 transform，不触发重绘）
         targets.forEach(el => {
             if (el.closest('.photo')?.classList.contains('dragging')) return;
             el.style.setProperty('--rx', rx);
             el.style.setProperty('--ry', ry);
         });
 
-        // ② alt 图 + 光斑：缓动 + 阈值，低频写入，减少重绘与频闪
+        // ② 混合图层降到 15fps 写（避免每帧重绘 .holo-fx 导致采样闪烁）
+        const now = performance.now();
+        if (now - lastDetailUpdate < DETAIL_INTERVAL) return;
+        lastDetailUpdate = now;
+
         const targetAlt = clamp((py + 1) / 2, 0, 1);
         altOpState += (targetAlt - altOpState) * ALT_SMOOTH;
-        const rounded = Math.round(altOpState * 100) / 100;
 
-        if (Math.abs(rounded - lastAltOp) < ALT_STEP) return;
+        // 量化到 0.05 步进：值不变就不写 DOM，减少无谓重绘
+        const rounded = Math.round(altOpState * 20) / 20;
+        if (rounded === lastAltOp) return;
         lastAltOp = rounded;
 
         const mx = ((px + 1) / 2 * 100).toFixed(1) + '%';
@@ -204,7 +205,7 @@
                     isOrientationEnabled = true;
                     console.log('[陀螺仪] 已启用');
                 } else {
-                    console.warn('[陀螺仪] 权限被拒绝，请到浏览器设置中允许"运动与方向"权限');
+                    console.warn('[陀螺仪] 权限被拒绝');
                 }
             } catch (err) {
                 console.warn('[陀螺仪] 请求权限失败', err);
@@ -223,6 +224,7 @@
         tiltGamma = 0;
         altOpState = 0;
         lastAltOp = -1;
+        lastDetailUpdate = 0;
     }
 
     /* =========================================================
@@ -606,7 +608,6 @@
         collageView.hidden = false;
         collageTitle.textContent = album.name;
 
-        // 每次进入相册重新校准，以用户当前姿势为"中心"
         resetOrientationState();
 
         await Promise.all(album.photos.map(p => loadRatio(p.src)));
@@ -616,7 +617,6 @@
     }
 
     albumsGrid.addEventListener('pointerdown', () => {
-        // 用户首次触摸相册列表时尝试启用陀螺仪（iOS 需要用户手势）
         enableOrientation();
     }, { once: true });
 
