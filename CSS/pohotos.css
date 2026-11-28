@@ -417,29 +417,7 @@
       }
   }
 
-  /* ========== 移动端灯箱性能优化（解决闪烁） ========== */
-  .lightbox {
-      /* 移除大面积的背景模糊 backdrop-filter，非常吃手机 GPU */
-      background: rgba(24, 21, 18, 0.95) !important;
-      -webkit-backdrop-filter: none !important;
-      backdrop-filter: none !important;
-  }
-
-  .lb-content .holo-container {
-      /* 强制创建独立 3D 渲染层，防止高速变换时和背景发生图层撕裂闪烁 */
-      transform-style: preserve-3d;
-      backface-visibility: hidden;
-      -webkit-backface-visibility: hidden;
-      will-change: transform;
-      /* 稍微减少一点点内部光晕层的强度，进一步减负 */
-  }
-
-  .lb-content .holo-fx .fx-rainbow {
-      filter: blur(5px) saturate(1.2) !important;
-      /* 减弱大图上的光晕渲染压力 */
-  }
-
-  /* ========== 灯箱光栅终极防闪烁方案 ========== */
+/* ========== 灯箱光栅终极防闪烁方案 ========== */
 
   /* 1. 取消毛玻璃，节省性能 */
   .lightbox {
