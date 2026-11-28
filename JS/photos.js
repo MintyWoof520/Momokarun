@@ -1,0 +1,394 @@
+/* =========================================================
+   相册 JS - 纯净版 (支持单图+holoSrc，上下渐变交替)
+   ========================================================= */
+(function () {
+    'use strict';
+
+    // 1. 数据
+    const ALBUMS = [
+        {
+            id: 'sea', name: '海边的夏天', effect: 'holo',
+            photos: [
+                {
+                    src: 'https://picsum.photos/seed/sea01/900/1100',
+                    desc: '清晨五点的海，风把云吹成了一条线。',
+                    holoSrc: 'https://picsum.photos/seed/sea05/800/1000'
+                }
+            ]
+        },
+        {
+            id: 'city', name: '城市漫游', effect: 'plain',
+            photos: [
+                { src: 'https://picsum.photos/seed/city01/900/1200', desc: '下过雨的街道，霓虹被拉得很长。' },
+                { src: 'https://picsum.photos/seed/city02/1000/750', desc: '地铁口卖花的老奶奶，今天生意不错。' }
+            ]
+        }
+    ];
+
+    // 2. 工具函数
+    const $ = (id) => document.getElementById(id);
+    const rand = (a, b) => a + Math.random() * (b - a);
+    const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+
+    const albumsView = $('albums-view');
+    const collageView = $('collage-view');
+    const albumsGrid = $('albums-grid');
+    const collageEl = $('collage');
+    const collageTitle = $('collage-title');
+    const lightbox = $('lightbox');
+    const lbContent = $('lb-content');
+
+    let currentAlbum = null;
+    let zCounter = 10;
+    let relayoutTimer = null;
+
+    // 只要有图，且设定了 effect: 'holo' 就允许光栅
+    function isHolo(album) {
+        return album.effect === 'holo' && album.photos && album.photos.length >= 1;
+    }
+
+    // 获取光栅交替的另一张图
+    function getAltPhoto(photo, album) {
+        if (photo.holoSrc) return photo.holoSrc;
+        const idx = album.photos.indexOf(photo);
+        const next = album.photos[(idx + 1) % album.photos.length];
+        return next ? next.src : photo.src;
+    }
+
+    // 3. 光栅引擎
+    function attachHolo(el, mainSrc, altSrc) {
+        el.classList.add('holo-container');
+        el.style.setProperty('--img-alt-op', '0');
+
+        const fxBox = document.createElement('div');
+        fxBox.className = 'holo-fx';
+
+        const imgMain = document.createElement('img');
+        imgMain.src = mainSrc;
+        imgMain.className = 'holo-img-main';
+        imgMain.draggable = false;
+
+        const imgAlt = document.createElement('img');
+        imgAlt.src = altSrc;
+        imgAlt.className = 'holo-img-alt';
+        imgAlt.draggable = false;
+
+        fxBox.appendChild(imgMain);
+        fxBox.appendChild(imgAlt);
+
+        ['rainbow', 'lines', 'shine', 'grain'].forEach(type => {
+            const span = document.createElement('span');
+            span.className = 'fx fx-' + type;
+            fxBox.appendChild(span);
+        });
+
+        el.appendChild(fxBox);
+
+        let raf = null;
+        let lastE = null;
+
+        el.addEventListener('pointermove', (e) => {
+            if (el.closest('.photo')?.classList.contains('dragging')) return;
+            lastE = e;
+            if (raf) return;
+            raf = requestAnimationFrame(() => {
+                raf = null;
+                updateHolo(el, lastE);
+            });
+        });
+
+        el.addEventListener('pointerleave', () => {
+            if (el.closest('.photo')?.classList.contains('dragging')) return;
+            if (raf) { cancelAnimationFrame(raf); raf = null; }
+            resetHolo(el);
+        });
+    }
+
+    function updateHolo(el, e) {
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+
+        const px = clamp((e.clientX - r.left) / r.width, 0, 1);
+        const py = clamp((e.clientY - r.top) / r.height, 0, 1);
+
+        // 光晕和倾斜依然保留基于 px, py 的计算
+        el.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
+        el.style.setProperty('--my', (py * 100).toFixed(1) + '%');
+        el.style.setProperty('--ang', (px * 160 - 30).toFixed(1) + 'deg');
+
+        el.style.setProperty('--rx', ((0.5 - py) * 28).toFixed(2) + 'deg');
+        el.style.setProperty('--ry', ((px - 0.5) * 28).toFixed(2) + 'deg');
+
+        // 🔥 核心修改：把原本基于 px 的渐变，改为基于 py 的上下渐变
+        const smoothPy = py * py * (3 - 2 * py);
+        el.style.setProperty('--img-alt-op', smoothPy.toFixed(3));
+    }
+
+    function resetHolo(el) {
+        el.style.setProperty('--mx', '30%');
+        el.style.setProperty('--my', '20%');
+        el.style.setProperty('--ang', '20deg');
+        el.style.setProperty('--rx', '0deg');
+        el.style.setProperty('--ry', '0deg');
+        el.style.setProperty('--img-alt-op', '0');
+    }
+
+    // 4. 相册列表渲染
+    function renderAlbums() {
+        albumsGrid.innerHTML = ALBUMS.map(a => {
+            const holo = isHolo(a);
+            return `
+        <div class="album-card" data-id="${a.id}" style="cursor: pointer;">
+          <div class="album-cover" data-album="${a.id}"></div>
+          <div class="album-meta">
+            <span class="album-name">${a.name}${holo ? '<em class="badge">光栅</em>' : ''}</span>
+            <span class="album-count">${a.photos.length} 张</span>
+          </div>
+        </div>
+      `;
+        }).join('');
+
+        albumsGrid.querySelectorAll('.album-cover').forEach(cover => {
+            const album = ALBUMS.find(a => a.id === cover.dataset.album);
+            if (!album) return;
+
+            if (isHolo(album)) {
+                const main = album.photos[0].src;
+                const alt = getAltPhoto(album.photos[0], album);
+                attachHolo(cover, main, alt);
+            } else {
+                const img = document.createElement('img');
+                img.src = album.photos[0].src;
+                img.alt = album.name;
+                img.loading = 'lazy';
+                img.draggable = false;
+                img.style.width = '100%';
+                img.style.height = '100%';
+                img.style.objectFit = 'cover';
+                img.style.display = 'block';
+                cover.appendChild(img);
+            }
+        });
+    }
+
+    // 5. 拼贴布局
+    function layoutCollage(album) {
+        if (currentAlbum !== album) return;
+
+        const W = collageEl.clientWidth;
+        const H = collageEl.clientHeight;
+        if (W < 10 || H < 10) {
+            setTimeout(() => layoutCollage(album), 60);
+            return;
+        }
+
+        collageEl.innerHTML = '';
+        zCounter = 10;
+
+        const holo = isHolo(album);
+        const n = album.photos.length;
+        const cols = Math.max(1, Math.min(n, Math.round(Math.sqrt(n * (W / H) * 0.9)) || 1));
+        const rows = Math.ceil(n / cols);
+        const cw = W / cols;
+        const ch = H / rows;
+
+        album.photos.forEach((photo, i) => {
+            const col = i % cols;
+            const row = Math.floor(i / cols);
+
+            let w = rand(cw * 0.72, cw * 1.15);
+            let h = rand(ch * 0.72, ch * 1.15);
+            w = clamp(w, Math.min(96, W), Math.min(W, 340));
+            h = clamp(h, Math.min(96, H), Math.min(H, 420));
+
+            const cx = col * cw + cw / 2 + rand(-cw * 0.18, cw * 0.18);
+            const cy = row * ch + ch / 2 + rand(-ch * 0.18, ch * 0.18);
+
+            const x = clamp(cx - w / 2, 0, Math.max(0, W - w));
+            const y = clamp(cy - h / 2, 0, Math.max(0, H - h));
+
+            const el = document.createElement('div');
+            el.className = 'photo';
+            el.style.width = w + 'px';
+            el.style.height = h + 'px';
+            el.style.left = x + 'px';
+            el.style.top = y + 'px';
+            el.style.zIndex = ++zCounter;
+            el.style.setProperty('--rot', rand(-22, 22).toFixed(2) + 'deg');
+
+            if (holo) {
+                const altSrc = getAltPhoto(photo, album);
+                attachHolo(el, photo.src, altSrc);
+            } else {
+                const img = document.createElement('img');
+                img.src = photo.src;
+                img.alt = photo.desc || '';
+                img.loading = 'lazy';
+                img.draggable = false;
+                el.appendChild(img);
+            }
+
+            attachDrag(el, photo, album);
+            collageEl.appendChild(el);
+        });
+    }
+
+    // 6. 拖拽逻辑
+    function attachDrag(el, photo, album) {
+        let dragging = false;
+        let moved = false;
+        let pointerId = null;
+        let startX = 0, startY = 0, startLeft = 0, startTop = 0;
+
+        el.addEventListener('pointerdown', (e) => {
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+            pointerId = e.pointerId;
+            dragging = true;
+            moved = false;
+            startX = e.clientX;
+            startY = e.clientY;
+            startLeft = parseFloat(el.style.left) || 0;
+            startTop = parseFloat(el.style.top) || 0;
+
+            el.style.zIndex = ++zCounter;
+            el.classList.add('dragging');
+
+            el.style.setProperty('--rx', '0deg');
+            el.style.setProperty('--ry', '0deg');
+
+            try { el.setPointerCapture(pointerId); } catch (_) { }
+            e.preventDefault();
+        });
+
+        el.addEventListener('pointermove', (e) => {
+            if (!dragging || e.pointerId !== pointerId) return;
+
+            const dx = e.clientX - startX;
+            const dy = e.clientY - startY;
+
+            if (!moved && (Math.abs(dx) > 4 || Math.abs(dy) > 4)) moved = true;
+            if (!moved) return;
+
+            const parent = el.parentElement;
+            const maxX = Math.max(0, parent.clientWidth - el.offsetWidth);
+            const maxY = Math.max(0, parent.clientHeight - el.offsetHeight);
+
+            el.style.left = clamp(startLeft + dx, 0, maxX) + 'px';
+            el.style.top = clamp(startTop + dy, 0, maxY) + 'px';
+        });
+
+        const endDrag = () => {
+            if (!dragging) return;
+            dragging = false;
+            el.classList.remove('dragging');
+
+            resetHolo(el);
+
+            if (pointerId !== null) {
+                try { el.releasePointerCapture(pointerId); } catch (_) { }
+                pointerId = null;
+            }
+            if (!moved) openLightbox(photo, album);
+        };
+
+        el.addEventListener('pointerup', endDrag);
+        el.addEventListener('pointercancel', endDrag);
+    }
+
+    // 7. 灯箱
+    function openLightbox(photo, album) {
+        lbContent.innerHTML = '';
+        const holo = isHolo(album);
+
+        if (holo) {
+            const altSrc = getAltPhoto(photo, album);
+
+            const container = document.createElement('div');
+            container.className = 'holo-container';
+
+            const probe = new Image();
+            probe.onload = () => {
+                const ratio = probe.naturalWidth / probe.naturalHeight || 1.5;
+                const maxW = Math.min(window.innerWidth * 0.9, 880);
+                const maxH = window.innerHeight * 0.66;
+                let w = maxW, h = w / ratio;
+                if (h > maxH) { h = maxH; w = h * ratio; }
+
+                container.style.width = w + 'px';
+                container.style.height = h + 'px';
+
+                attachHolo(container, photo.src, altSrc);
+                lbContent.appendChild(container);
+            };
+            probe.src = photo.src;
+
+        } else {
+            const img = document.createElement('img');
+            img.src = photo.src;
+            img.alt = photo.desc || '';
+            lbContent.appendChild(img);
+        }
+
+        const desc = document.createElement('p');
+        desc.className = 'lb-desc';
+        desc.textContent = photo.desc || '';
+        lbContent.appendChild(desc);
+
+        lightbox.classList.add('open');
+        lightbox.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeLightbox() {
+        lightbox.classList.remove('open');
+        lightbox.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+        lbContent.innerHTML = '';
+    }
+
+    $('lb-close').addEventListener('click', closeLightbox);
+    lightbox.addEventListener('click', (e) => { if (e.target === lightbox) closeLightbox(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLightbox(); });
+
+    // 8. 视图切换
+    function showAlbums() {
+        currentAlbum = null;
+        collageView.hidden = true;
+        albumsView.hidden = false;
+    }
+
+    function showCollage(album) {
+        currentAlbum = album;
+        albumsView.hidden = true;
+        collageView.hidden = false;
+        collageTitle.textContent = album.name;
+        requestAnimationFrame(() => layoutCollage(album));
+    }
+
+    // 绑定事件
+    albumsGrid.addEventListener('click', (e) => {
+        const card = e.target.closest('.album-card');
+        if (!card) return;
+        const albumId = card.dataset.id;
+        const album = ALBUMS.find(a => a.id === albumId);
+        if (album) showCollage(album);
+    });
+
+    $('photos-back').addEventListener('click', (e) => {
+        e.preventDefault();
+        showAlbums();
+    });
+
+    window.addEventListener('resize', () => {
+        if (!currentAlbum || collageView.hidden) return;
+        clearTimeout(relayoutTimer);
+        relayoutTimer = setTimeout(() => {
+            if (currentAlbum) layoutCollage(currentAlbum);
+        }, 180);
+    });
+
+    // 启动
+    renderAlbums();
+    showAlbums();
+})();
