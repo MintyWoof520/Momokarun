@@ -1,448 +1,453 @@
-  * {
-      box-sizing: border-box;
-  }
+* {
+    box-sizing: border-box;
+}
 
-  .wrap {
-      max-width: 1240px;
-      margin: 0 auto;
-      padding: 52px 24px 90px;
-  }
+.wrap {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 52px 24px 90px;
+}
 
-  /* ================= 相册列表 ================= */
-  .page-head h1 {
-      margin: 0 0 6px;
-      font-size: 30px;
-      letter-spacing: .02em;
-  }
+/* ================= 相册列表 ================= */
+.page-head h1 {
+    margin: 0 0 6px;
+    font-size: 30px;
+    letter-spacing: .02em;
+}
 
-  .page-head p {
-      margin: 0 0 36px;
-      font-size: 14px;
-      color: #9a938a;
-  }
+.page-head p {
+    margin: 0 0 36px;
+    font-size: 14px;
+    color: #9a938a;
+}
 
-  .albums-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-      gap: 30px 22px;
-  }
+.albums-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 30px 22px;
+}
 
-  .album-card {
-      display: block;
-      text-decoration: none;
-      color: inherit;
-      transition: transform .3s cubic-bezier(.2, .8, .2, 1);
-  }
+.album-card {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+    transition: transform .3s cubic-bezier(.2, .8, .2, 1);
+}
 
-  .album-card:hover {
-      transform: translateY(-5px);
-  }
+.album-card:hover {
+    transform: translateY(-5px);
+}
 
-  .album-cover {
-      position: relative;
-      aspect-ratio: 4 / 5;
-      border-radius: 14px;
-      overflow: hidden;
-      background: #16130f;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, .07);
-      transition: box-shadow .3s;
-      isolation: isolate;
-      /* 3D 倾斜由 JS 写入的 CSS 变量控制 */
-      transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-      will-change: transform;
-      transition: transform .2s cubic-bezier(.2, .8, .2, 1), box-shadow .3s;
-  }
+.album-cover {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #16130f;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, .07);
+    isolation: isolate;
+    /* 3D 倾斜由 JS 写入的 CSS 变量控制 */
+    transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    will-change: transform;
+    transition: transform .2s cubic-bezier(.2, .8, .2, 1), box-shadow .3s;
+}
 
-  .album-card:hover .album-cover {
-      box-shadow: 0 16px 34px rgba(0, 0, 0, .18);
-  }
+.album-card:hover .album-cover {
+    box-shadow: 0 16px 34px rgba(0, 0, 0, .18);
+}
 
-  .album-cover>img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-      transition: transform .6s cubic-bezier(.2, .8, .2, 1);
-  }
+.album-cover>img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform .6s cubic-bezier(.2, .8, .2, 1);
+}
 
-  .album-card:hover .album-cover>img {
-      transform: scale(1.06);
-  }
+.album-card:hover .album-cover>img {
+    transform: scale(1.06);
+}
 
-  .album-meta {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 8px;
-      margin-top: 11px;
-      padding: 0 2px;
-  }
+.album-meta {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 11px;
+    padding: 0 2px;
+}
 
-  .album-name {
-      font-size: 15px;
-      font-weight: 600;
-  }
+.album-name {
+    font-size: 15px;
+    font-weight: 600;
+}
 
-  .album-count {
-      font-size: 12px;
-      color: #a29a90;
-      white-space: nowrap;
-  }
+.album-count {
+    font-size: 12px;
+    color: #a29a90;
+    white-space: nowrap;
+}
 
-  .badge {
-      display: inline-block;
-      margin-left: 5px;
-      padding: 1px 7px;
-      border-radius: 999px;
-      font-size: 10px;
-      font-style: normal;
-      font-weight: 600;
-      letter-spacing: .06em;
-      color: #fff;
-      background: linear-gradient(100deg, #ff7a59, #ff4dc4 45%, #7a4dff);
-      vertical-align: 1px;
-  }
+.badge {
+    display: inline-block;
+    margin-left: 5px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-style: normal;
+    font-weight: 600;
+    letter-spacing: .06em;
+    color: #fff;
+    background: linear-gradient(100deg, #ff7a59, #ff4dc4 45%, #7a4dff);
+    vertical-align: 1px;
+}
 
-  /* ================= 光栅特效层 ================= */
-  .holo-container {
-      --mx: 30%;
-      --my: 20%;
-      --ang: 20deg;
-      --img-alt-op: 0;
-      position: relative;
-      overflow: hidden;
-      background: #16130f;
-  }
+/* ================= 光栅特效层 ================= */
+.holo-container {
+    --mx: 30%;
+    --my: 20%;
+    --ang: 20deg;
+    --img-alt-op: 0;
+    position: relative;
+    overflow: hidden;
+    background: #16130f;
+}
 
-  .holo-fx {
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      overflow: hidden;
-      transform: translateZ(0);
-      /* 提升渲染性能 */
-  }
+.holo-fx {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    overflow: hidden;
+    transform: translateZ(0);
+    /* 关键：让 mix-blend-mode 在独立混合组里生效，避免和父层 3D 变换互相干扰 */
+    isolation: isolate;
+}
 
-  .holo-img-main,
-  .holo-img-alt {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      pointer-events: none;
-  }
+.holo-img-main,
+.holo-img-alt {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+    /* 让两张图各自独立成合成层，避免 3D 变换下的接缝/摩尔纹 */
+    -webkit-transform: translateZ(0);
+    transform: translateZ(0);
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+}
 
-  .holo-img-main {
-      z-index: 0;
-  }
+.holo-img-main {
+    z-index: 0;
+}
 
-  .holo-img-alt {
-      z-index: 1;
-      opacity: var(--img-alt-op, 0);
-      will-change: opacity;
-  }
+.holo-img-alt {
+    z-index: 1;
+    opacity: var(--img-alt-op, 0);
+    will-change: opacity;
+}
 
-  .fx {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      border-radius: inherit;
-      z-index: 2;
-      /* 特效始终在图片上方 */
-  }
+.fx {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    z-index: 2;
+    /* 特效始终在图片上方 */
+}
 
-  /* 彩虹衍射 - 透明度减半 */
-  .fx-rainbow {
-      background: conic-gradient(from var(--ang, 20deg) at var(--mx, 30%) var(--my, 20%),
-              #ff4d4d, #ffb84d, #ffee4d, #4dff88,
-              #4dd2ff, #7a4dff, #ff4dc4, #ff4d4d);
-      mix-blend-mode: color-dodge;
-      opacity: .20;
-      filter: blur(9px) saturate(1.6);
-      transition: opacity .3s;
-  }
+/* 彩虹衍射 - 透明度减半 */
+.fx-rainbow {
+    background: conic-gradient(from var(--ang, 20deg) at var(--mx, 30%) var(--my, 20%),
+            #ff4d4d, #ffb84d, #ffee4d, #4dff88,
+            #4dd2ff, #7a4dff, #ff4dc4, #ff4d4d);
+    mix-blend-mode: color-dodge;
+    opacity: .20;
+    filter: blur(9px) saturate(1.6);
+    transition: opacity .3s;
+}
 
-  /* 光栅细条纹 - 略微减弱 */
-  .fx-lines {
-      background: repeating-linear-gradient(var(--ang, 20deg),
-              rgba(255, 255, 255, .18) 0 1px,
-              rgba(0, 0, 0, .10) 1px 3px,
-              transparent 3px 6px);
-      mix-blend-mode: overlay;
-      opacity: .25;
-  }
+/* 光栅细条纹 - 略微减弱 */
+.fx-lines {
+    background: repeating-linear-gradient(var(--ang, 20deg),
+            rgba(255, 255, 255, .18) 0 1px,
+            rgba(0, 0, 0, .10) 1px 3px,
+            transparent 3px 6px);
+    mix-blend-mode: overlay;
+    opacity: .25;
+}
 
-  /* 跟随光标的高光 - 透明度减半 */
-  .fx-shine {
-      background: radial-gradient(circle at var(--mx, 30%) var(--my, 20%),
-              rgba(255, 255, 255, .90) 0%,
-              rgba(255, 255, 255, .28) 18%,
-              rgba(255, 255, 255, 0) 46%);
-      mix-blend-mode: soft-light;
-      opacity: .45;
-  }
+/* 跟随光标的高光 - 透明度减半 */
+.fx-shine {
+    background: radial-gradient(circle at var(--mx, 30%) var(--my, 20%),
+            rgba(255, 255, 255, .90) 0%,
+            rgba(255, 255, 255, .28) 18%,
+            rgba(255, 255, 255, 0) 46%);
+    mix-blend-mode: soft-light;
+    opacity: .45;
+}
 
-  /* 颗粒噪点 - 透明度减半 */
-  .fx-grain {
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.62'/%3E%3C/svg%3E");
-      background-size: 120px 120px;
-      mix-blend-mode: overlay;
-      opacity: .12;
-  }
+/* 颗粒噪点 - 透明度减半 */
+.fx-grain {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.62'/%3E%3C/svg%3E");
+    background-size: 120px 120px;
+    mix-blend-mode: overlay;
+    opacity: .12;
+}
 
-  /* ================= 拼贴视图 ================= */
-  .collage-head {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      margin-bottom: 16px;
-  }
+/* ================= 拼贴视图 ================= */
+.collage-head {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 16px;
+}
 
-  .back {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 7px 14px;
-      border-radius: 999px;
-      background: #fff;
-      color: #4a443d;
-      font-size: 13px;
-      text-decoration: none;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, .06);
-      transition: background .2s, transform .2s;
-      white-space: nowrap;
-  }
+.back {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: #fff;
+    color: #4a443d;
+    font-size: 13px;
+    text-decoration: none;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .06);
+    transition: background .2s, transform .2s;
+    white-space: nowrap;
+}
 
-  .back:hover {
-      background: #efece6;
-      transform: translateX(-2px);
-  }
+.back:hover {
+    background: #efece6;
+    transform: translateX(-2px);
+}
 
-  #collage-title {
-      margin: 0;
-      font-size: 19px;
-      font-weight: 600;
-  }
+#collage-title {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 600;
+}
 
-  .hint {
-      margin-left: auto;
-      font-size: 12px;
-      color: #a29a90;
-      white-space: nowrap;
-  }
+.hint {
+    margin-left: auto;
+    font-size: 12px;
+    color: #a29a90;
+    white-space: nowrap;
+}
 
-  .collage {
-      position: relative;
-      height: calc(100dvh - 190px);
-      min-height: 420px;
-      border-radius: 18px;
-      overflow: hidden;
-      background:
-          radial-gradient(circle at 1px 1px, rgba(0, 0, 0, .055) 1px, transparent 0) 0 0 / 22px 22px,
-          #efece6;
-      touch-action: none;
-  }
+.collage {
+    position: relative;
+    height: calc(100dvh - 190px);
+    min-height: 420px;
+    border-radius: 18px;
+    overflow: hidden;
+    background:
+        radial-gradient(circle at 1px 1px, rgba(0, 0, 0, .055) 1px, transparent 0) 0 0 / 22px 22px,
+        #efece6;
+    touch-action: none;
+}
 
-  .photo {
-      position: absolute;
-      padding: 7px;
-      background: #fff;
-      border-radius: 8px;
-      isolation: isolate;
-      box-shadow: 0 6px 16px rgba(31, 26, 20, .16), 0 1px 2px rgba(0, 0, 0, .08);
-      /* 应用随机旋转和 3D 倾斜 */
-      transform: perspective(800px) rotate(var(--rot, 0deg)) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-      cursor: grab;
-      touch-action: none;
-      user-select: none;
-      -webkit-user-select: none;
-      will-change: left, top, transform;
-      transition: box-shadow .2s ease, transform .2s cubic-bezier(.2, .8, .2, 1);
-  }
+.photo {
+    position: absolute;
+    padding: 7px;
+    background: #fff;
+    border-radius: 8px;
+    isolation: isolate;
+    box-shadow: 0 6px 16px rgba(31, 26, 20, .16), 0 1px 2px rgba(0, 0, 0, .08);
+    /* 应用随机旋转和 3D 倾斜 */
+    transform: perspective(800px) rotate(var(--rot, 0deg)) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    will-change: left, top, transform;
+    transition: box-shadow .2s ease, transform .2s cubic-bezier(.2, .8, .2, 1);
+}
 
-  .photo:hover {
-      box-shadow: 0 14px 30px rgba(31, 26, 20, .26);
-  }
+.photo:hover {
+    box-shadow: 0 14px 30px rgba(31, 26, 20, .26);
+}
 
-  .photo>img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-      border-radius: 4px;
-      pointer-events: none;
-  }
+.photo>img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    border-radius: 4px;
+    pointer-events: none;
+}
 
-  .photo .holo-fx {
-      position: absolute;
-      inset: 7px;
-      border-radius: 4px;
-  }
+.photo .holo-fx {
+    position: absolute;
+    inset: 7px;
+    border-radius: 4px;
+}
 
-  .photo.dragging {
-      cursor: grabbing;
-      transform: perspective(800px) rotate(var(--rot, 0deg)) scale(1.045);
-      box-shadow: 0 26px 50px rgba(31, 26, 20, .34);
-      transition: box-shadow .2s ease;
-  }
+.photo.dragging {
+    cursor: grabbing;
+    transform: perspective(800px) rotate(var(--rot, 0deg)) scale(1.045);
+    box-shadow: 0 26px 50px rgba(31, 26, 20, .34);
+    transition: box-shadow .2s ease;
+}
 
-  /* ================= 灯箱 ================= */
-  .lightbox {
-      position: fixed;
-      inset: 0;
-      z-index: 1000;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 44px 22px;
-      background: rgba(24, 21, 18, .9);
-      -webkit-backdrop-filter: blur(8px);
-      backdrop-filter: blur(8px);
-      opacity: 0;
-      visibility: hidden;
-      transition: opacity .26s ease, visibility .26s;
-  }
+/* ================= 灯箱 ================= */
+.lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 44px 22px;
+    background: rgba(24, 21, 18, .9);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .26s ease, visibility .26s;
+}
 
-  .lightbox.open {
-      opacity: 1;
-      visibility: visible;
-  }
+.lightbox.open {
+    opacity: 1;
+    visibility: visible;
+}
 
-  .lb-content {
-      max-width: min(92vw, 880px);
-      text-align: center;
-      transform: scale(.95);
-      transition: transform .3s cubic-bezier(.2, .9, .2, 1);
-  }
+.lb-content {
+    max-width: min(92vw, 880px);
+    text-align: center;
+    transform: scale(.95);
+    transition: transform .3s cubic-bezier(.2, .9, .2, 1);
+}
 
-  .lightbox.open .lb-content {
-      transform: scale(1);
-  }
+.lightbox.open .lb-content {
+    transform: scale(1);
+}
 
-  .lb-content>img {
-      display: block;
-      margin: 0 auto;
-      max-width: 100%;
-      max-height: 70vh;
-      object-fit: contain;
-      border-radius: 6px;
-      box-shadow: 0 30px 60px rgba(0, 0, 0, .5);
-  }
+.lb-content>img {
+    display: block;
+    margin: 0 auto;
+    max-width: 100%;
+    max-height: 70vh;
+    object-fit: contain;
+    border-radius: 6px;
+    box-shadow: 0 30px 60px rgba(0, 0, 0, .5);
+}
 
-  /* 修复：给灯箱内的容器加上 3D 倾斜透视效果 */
-  .lb-content .holo-container {
-      margin: 0 auto;
-      border-radius: 6px;
-      box-shadow: 0 30px 60px rgba(0, 0, 0, .5);
-      transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-      transition: transform .2s cubic-bezier(.2, .8, .2, 1);
-      will-change: transform;
-      cursor: crosshair;
-  }
+/* 修复：给灯箱内的容器加上 3D 倾斜透视效果 */
+.lb-content .holo-container {
+    margin: 0 auto;
+    border-radius: 6px;
+    box-shadow: 0 30px 60px rgba(0, 0, 0, .5);
+    transform: perspective(1200px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    /* 关键：去掉 transition，避免陀螺仪每帧写入时持续做插值动画 → 闪烁 */
+    transition: none;
+    will-change: transform;
+    cursor: crosshair;
+    /* 让容器作为单一绘制单元，减少移动端 GPU tile 分割导致的割裂 */
+    contain: paint;
+    isolation: isolate;
+}
 
-  .lb-desc {
-      margin: 18px 0 0;
-      color: #ece6dc;
-      font-size: 14px;
-      line-height: 1.75;
-      letter-spacing: .02em;
-  }
+.lb-desc {
+    margin: 18px 0 0;
+    color: #ece6dc;
+    font-size: 14px;
+    line-height: 1.75;
+    letter-spacing: .02em;
+}
 
-  .lb-desc:empty {
-      display: none;
-  }
+.lb-desc:empty {
+    display: none;
+}
 
-  .lb-close {
-      position: absolute;
-      top: 18px;
-      right: 20px;
-      width: 42px;
-      height: 42px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border: none;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, .12);
-      color: #fff;
-      font-size: 22px;
-      line-height: 1;
-      cursor: pointer;
-      transition: background .2s;
-      z-index: 2;
-  }
+.lb-close {
+    position: absolute;
+    top: 18px;
+    right: 20px;
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .12);
+    color: #fff;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background .2s;
+    z-index: 2;
+}
 
-  .lb-close:hover {
-      background: rgba(255, 255, 255, .26);
-  }
+.lb-close:hover {
+    background: rgba(255, 255, 255, .26);
+}
 
-  [hidden] {
-      display: none !important;
-  }
+[hidden] {
+    display: none !important;
+}
 
-  /* ================= 响应式 ================= */
-  @media (max-width: 640px) {
-      .wrap {
-          padding: 30px 16px 60px;
-      }
+/* ================= 响应式 ================= */
+@media (max-width: 640px) {
+    .wrap {
+        padding: 30px 16px 60px;
+    }
 
-      .page-head h1 {
-          font-size: 24px;
-      }
+    .page-head h1 {
+        font-size: 24px;
+    }
 
-      .albums-grid {
-          grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-          gap: 20px 14px;
-      }
+    .albums-grid {
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        gap: 20px 14px;
+    }
 
-      .album-name {
-          font-size: 14px;
-      }
+    .album-name {
+        font-size: 14px;
+    }
 
-      .collage {
-          height: calc(100dvh - 170px);
-          min-height: 360px;
-      }
+    .collage {
+        height: calc(100dvh - 170px);
+        min-height: 360px;
+    }
 
-      .hint {
-          display: none;
-      }
-  }
+    .hint {
+        display: none;
+    }
+}
 
-  @media (prefers-reduced-motion: reduce) {
-      * {
-          animation-duration: .001ms !important;
-          transition-duration: .001ms !important;
-      }
-  }
+/* ================= 移动端专项优化 ================= */
+@media (max-width: 768px) {
 
-/* ========== 灯箱光栅终极防闪烁方案 ========== */
+    /* 灯箱关掉毛玻璃：移动端 backdrop-filter + 3D 变换是闪烁重灾区 */
+    .lightbox {
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+        background: rgba(24, 21, 18, .96);
+    }
 
-  /* 1. 取消毛玻璃，节省性能 */
-  .lightbox {
-      background: rgba(24, 21, 18, 0.95) !important;
-      -webkit-backdrop-filter: none !important;
-      backdrop-filter: none !important;
-  }
+    /* 1px 细条纹在 3D 变换下重采样会产生摩尔纹/割裂感，
+       移动端加大条纹宽度、降低对比，视觉上更稳 */
+    .fx-lines {
+        background: repeating-linear-gradient(var(--ang, 20deg),
+                rgba(255, 255, 255, .10) 0 2px,
+                rgba(0, 0, 0, .06) 2px 4px,
+                transparent 4px 9px);
+        opacity: .18;
+    }
 
-  /* 2. 灯箱内的光栅容器：强制隔离混合模式，防止和底层冲突 */
-  .lb-content .holo-container {
-      isolation: isolate;
-      transform: none !important;
-      /* 灯箱内大图不做 3D 旋转，只做淡入淡出 */
-  }
+    .fx-rainbow {
+        filter: blur(12px) saturate(1.4);
+        opacity: .16;
+    }
+}
 
-  /* 3. 灯箱内关闭极耗性能的噪点和强光晕 */
-  .lb-content .fx-grain {
-      display: none !important;
-  }
-
-  .lb-content .fx-rainbow {
-      opacity: 0.15 !important;
-      filter: blur(10px) !important;
-  }
-
-  .lb-content .fx-lines {
-      opacity: 0.15 !important;
-  }
+@media (prefers-reduced-motion: reduce) {
+    * {
+        animation-duration: .001ms !important;
+        transition-duration: .001ms !important;
+    }
+}
