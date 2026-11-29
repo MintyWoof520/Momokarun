@@ -6,7 +6,7 @@
 
     const ALBUMS = [
         {
-            id: 'our', name: '坏结局', effect: 'holo',
+            id: 'bad-end', name: '坏结局', effect: 'holo',
             photos: [
                 {
                     src: 'https://gcore.jsdelivr.net/gh/MintyWoof520/Music@main/Photos/Sky/01a.jpg',
@@ -37,6 +37,21 @@
                     src: 'https://gcore.jsdelivr.net/gh/MintyWoof520/Music@main/Photos/Sky/06a.jpg',
                     desc: '噹噹噹噹！',
                     holoSrc: 'https://gcore.jsdelivr.net/gh/MintyWoof520/Music@main/Photos/Sky/06b.jpg'
+                },
+                {
+                    src: 'https://gcore.jsdelivr.net/gh/MintyWoof520/Music@main/Photos/Sky/07a.jpg',
+                    desc: '一个人……',
+                    holoSrc: 'https://gcore.jsdelivr.net/gh/MintyWoof520/Music@main/Photos/Sky/07b.jpg'
+                }
+            ]
+        },
+        {
+            id:  'dream', name: '一场梦', effect: 'holo',
+            photos: [
+                {
+                    src: 'https://gcore.jsdelivr.net/gh/MintyWoof520/Music@main/Photos/Sky/01s.jpg',
+                    desc: '是美梦啊',
+                    holoSrc: 'https://gcore.jsdelivr.net/gh/MintyWoof520/Music@main/Photos/Sky/01m.jpg'
                 }
             ]
         },
