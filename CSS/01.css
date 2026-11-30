@@ -570,3 +570,58 @@ body::after {
     padding: 0;
 }
 
+/* 宠物 */
+.pixel-pet {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 9999;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    will-change: transform;
+}
+
+.pixel-pet.dragging {
+    cursor: grabbing;
+}
+
+.pixel-pet canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    pointer-events: none;
+}
+
+.pet-bubble {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    padding: 5px 10px;
+    border-radius: 10px;
+    background: #fff;
+    color: #222;
+    font: 600 13px/1.2 system-ui, sans-serif;
+    white-space: nowrap;
+    pointer-events: none;
+    transform: translate(-50%, -6px) scale(0);
+    transform-origin: 50% 100%;
+    transition: transform .18s cubic-bezier(.34, 1.56, .64, 1);
+}
+
+.pet-bubble::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border: 5px solid transparent;
+    border-top-color: #fff;
+}
+
+.pet-bubble.show {
+    transform: translate(-50%, -6px) scale(1);
+}
