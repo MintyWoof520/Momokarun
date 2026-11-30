@@ -117,7 +117,7 @@ class Pet {
         if (this.action !== name) {
             this.animTime = 0;
             // 当切换到待机状态时，有 25% 的概率说句闲话
-            if (name === 'idle' && Math.random() < 0.25) {
+            if (name === 'idle' && Math.random() < 0.4) {
                 this.triggerIdleChat();
             }
         }
@@ -249,7 +249,29 @@ const dog = new Pet({
     clickActions: ['happy', 'angry', 'jiao', 'cry', 'aqiu']
 });
 
-const pets = [dog];
+// 2：健桃
+    const Momokarun = new Pet({
+      frameWidth: 128, frameHeight: 80, scale: 1.2, defaultFacing: -1,
+      idleChats: [`kiss！kiss！`, '绫濑同学今天开心吗', '厄卡伦，明天一起去学校吧！'],
+      walkChance: 0.35,
+      assets: {
+        idle: 'https://gcore.jsdelivr.net/gh/MintyWoof520/Music@main/Pet/Momokarun/Momokarun-idle.png',
+        walk: 'https://gcore.jsdelivr.net/gh/MintyWoof520/Music@main/Pet/Momokarun/Momokarun-walk.png',
+        dance: 'https://gcore.jsdelivr.net/gh/MintyWoof520/Music@main/Pet/Momokarun/Momokarun-dance.png',
+        haha: 'https://gcore.jsdelivr.net/gh/MintyWoof520/Music@main/Pet/Momokarun/Momokarun-haha.png',
+        drag: 'https://gcore.jsdelivr.net/gh/MintyWoof520/Music@main/Pet/Momokarun/Momokarun-drag.png'
+      },
+      animations: {
+        idle: { img: 'idle', count: 106, fps: 24, cols: 8, bubble: null },
+        walk: { img: 'walk', count: 80, fps: 20, cols: 7, bubble: null },
+        dance: { img: 'dance', count: 120, fps: 24, cols: 9, bubble: '胜利结算动画~' },
+        haha: { img: 'haha', count: 36, fps: 16, cols: 5, bubble: '一起回去吧' },
+        drag: { img: 'drag', count: 8, fps: 5, cols: 2, bubble: null }
+      },
+      clickActions: ['dance', 'haha']
+    });
+
+const pets = [dog, Momokarun];
 
 let last = performance.now();
 function loop(now) {
