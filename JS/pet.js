@@ -251,7 +251,7 @@ const dog = new Pet({
 
 // 2：健桃
     const Momokarun = new Pet({
-      frameWidth: 128, frameHeight: 80, scale: 1.2, defaultFacing: -1,
+      frameWidth: 128, frameHeight: 80, scale: 1.6, defaultFacing: -1,
       idleChats: [`kiss！kiss！`, '绫濑同学今天开心吗', '厄卡伦，明天一起去学校吧！'],
       walkChance: 0.35,
       assets: {
